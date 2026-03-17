@@ -105,7 +105,7 @@ export function Footer() {
           <div className="flex items-center gap-2">
             <Leaf className="size-5 text-primary" />
             <p className="text-sm text-muted-foreground">
-              &copy; 2024 GreenHabits. All rights reserved.
+              &copy; 2026  GreenHabits. All rights reserved.
             </p>
           </div>
           <p className="text-sm text-muted-foreground">
