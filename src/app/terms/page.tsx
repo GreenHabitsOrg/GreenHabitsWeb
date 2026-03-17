@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 export default function TermsOfServicePage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <section className="bg-gradient-to-b from-green-50 to-background px-6 py-24 sm:py-32">
+      <section className="relative overflow-hidden px-6 pb-20 pt-20 sm:pt-24">
+        <div className="absolute right-6 top-6 z-0 h-36 w-36 rounded-full bg-secondary/70" />
+        <div className="absolute left-6 top-14 z-0 h-44 w-44 rounded-full bg-muted/70" />
         <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
             Terms of Service
@@ -199,7 +200,7 @@ export default function TermsOfServicePage() {
             <Button
               asChild
               variant="link"
-              className="h-auto p-0 text-green-600"
+              className="h-auto p-0 text-primary"
             >
               <Link href="/contact">Contact the GreenHabits Team</Link>
             </Button>
@@ -209,7 +210,7 @@ export default function TermsOfServicePage() {
 
       {/* Back to Home */}
       <section className="px-6 pb-16 text-center">
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="rounded-3xl">
           <Link href="/">Back to Home</Link>
         </Button>
       </section>

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Leaf, Menu, X } from "lucide-react";
+import Image from "next/image";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const navLinks = [
@@ -17,10 +18,16 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <Leaf className="size-6 text-primary" />
-          <span className="text-xl font-bold text-primary">GreenHabits</span>
+      <div className="mx-auto my-3 flex h-16 max-w-7xl items-center justify-between rounded-3xl border border-[#255938]/70 bg-[#255938] px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center">
+          <Image
+            src="/logogh.png"
+            alt="GreenHabits logo"
+            width={220}
+            height={64}
+            className="h-10 w-auto"
+            priority
+          />
         </Link>
 
         <nav className="hidden md:flex md:items-center md:gap-6">
@@ -28,7 +35,7 @@ export function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+              className="text-sm font-medium text-primary-foreground/90 transition-colors hover:text-primary-foreground"
             >
               {link.label}
             </Link>
@@ -39,6 +46,7 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
+            className="rounded-2xl text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
@@ -52,14 +60,14 @@ export function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t md:hidden">
-          <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-3 max-w-7xl rounded-3xl border border-[#255938]/70 bg-[#255938] p-2 md:hidden">
+          <nav className="flex flex-col gap-1 px-2 py-2">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+                className="rounded-2xl px-3 py-2 text-sm font-medium text-primary-foreground/90 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
               >
                 {link.label}
               </Link>
