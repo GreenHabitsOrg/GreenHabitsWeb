@@ -33,7 +33,7 @@ export default function RootLayout({
       >
         <div className="flex min-h-screen flex-col">
           <Navbar />
-          <main className="flex-grow">{children}</main>
+          <main className="main-background flex-grow">{children}</main>
           <Footer />
         </div>
         <Toaster />

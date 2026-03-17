@@ -2,74 +2,79 @@ import { ContactForm } from "@/components/contact/contact-form";
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-16 dark:bg-black">
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-10 text-center">
-          <h1 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Contact Us
-          </h1>
-          <p className="mt-3 text-lg text-zinc-600 dark:text-zinc-400">
-            Have a question, feedback, or partnership inquiry? We&apos;d love to
-            hear from you.
+    <div className="min-h-screen bg-background text-foreground">
+      <section className="relative overflow-hidden px-4 pb-20 pt-20 sm:pt-24">
+        <div className="absolute right-6 top-6 z-0 h-36 w-36 rounded-full bg-secondary/70" />
+        <div className="absolute left-6 top-14 z-0 h-44 w-44 rounded-full bg-muted/70" />
+
+        <div className="relative z-10 mx-auto max-w-2xl text-center">
+          <h1 className="text-4xl font-bold tracking-tight text-primary">Contact Us</h1>
+          <p className="mt-3 text-lg text-muted-foreground">
+            Have a question, feedback, or partnership inquiry? We&apos;d love to hear from you.
           </p>
         </div>
+      </section>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-8">
-          <ContactForm />
-        </div>
+      <section className="px-4 pb-16">
+        <div className="mx-auto max-w-2xl">
 
-        <div className="mt-12 grid gap-8 sm:grid-cols-2">
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Email Us
-            </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              For direct support inquiries, reach out to us at:
-            </p>
-            <a
-              href="mailto:support@greenhabits.app"
-              className="mt-2 inline-block text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
-            >
-              support@greenhabits.app
-            </a>
+          <div className="rounded-4xl border-2 border-border/70 bg-card/90 p-6 shadow-sm sm:p-8">
+            <ContactForm />
           </div>
 
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Follow Us
-            </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              Stay connected and follow our journey on social media.
-            </p>
-            <div className="mt-3 flex gap-4">
+          <div className="mt-12 grid gap-8 sm:grid-cols-2">
+            <div className="rounded-4xl border-2 border-border/70 bg-card/90 p-6">
+              <h2 className="text-lg font-semibold text-primary">
+                Email Us
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                For direct support inquiries, reach out to us at:
+              </p>
               <a
-                href="https://twitter.com/greenhabitsapp"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
+                href="mailto:support@greenhabits.app"
+                className="mt-2 inline-block text-sm font-medium text-primary hover:text-primary/80"
               >
-                Twitter
+                support@greenhabits.app
               </a>
-              <a
-                href="https://instagram.com/greenhabitsapp"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://linkedin.com/company/greenhabitsapp"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
-              >
-                LinkedIn
-              </a>
+            </div>
+
+            <div className="rounded-4xl border-2 border-border/70 bg-card/90 p-6">
+              <h2 className="text-lg font-semibold text-primary">
+                Follow Us
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Stay connected and follow our journey on social media.
+              </p>
+              <div className="mt-3 flex gap-4">
+                <a
+                  href="https://twitter.com/greenhabitsapp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary hover:text-primary/80"
+                >
+                  Twitter
+                </a>
+                <a
+                  href="https://instagram.com/greenhabitsapp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary hover:text-primary/80"
+                >
+                  Instagram
+                </a>
+                <a
+                  href="https://linkedin.com/company/greenhabitsapp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary hover:text-primary/80"
+                >
+                  LinkedIn
+                </a>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -13,8 +13,9 @@ import {
 export default function DownloadPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <section className="bg-gradient-to-b from-green-50 to-background px-6 py-24 sm:py-32">
+      <section className="relative overflow-hidden px-6 pb-20 pt-20 sm:pt-24">
+        <div className="absolute right-6 top-6 z-0 h-36 w-36 rounded-full bg-secondary/70" />
+        <div className="absolute left-6 top-14 z-0 h-44 w-44 rounded-full bg-muted/70" />
         <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
             Download GreenHabits
@@ -30,10 +31,10 @@ export default function DownloadPage() {
       <section className="px-6 py-16">
         <div className="mx-auto grid max-w-4xl gap-8 sm:grid-cols-2">
           {/* iOS Card */}
-          <Card className="text-center">
+          <Card className="rounded-4xl border-2 border-border/70 bg-card/90 text-center">
             <CardHeader>
-              <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-gray-100">
-                <Apple className="size-8 text-gray-800" />
+              <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-secondary">
+                <Apple className="size-8 text-primary" />
               </div>
               <CardTitle className="text-xl">Download on the App Store</CardTitle>
               <CardDescription>Requires iOS 15.0 or later</CardDescription>
@@ -48,7 +49,7 @@ export default function DownloadPage() {
               <Button
                 disabled
                 size="lg"
-                className="bg-green-600 text-white hover:bg-green-700"
+                className="rounded-3xl bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 (Coming Soon)
               </Button>
@@ -56,10 +57,10 @@ export default function DownloadPage() {
           </Card>
 
           {/* Android Card */}
-          <Card className="text-center">
+          <Card className="rounded-4xl border-2 border-border/70 bg-card/90 text-center">
             <CardHeader>
-              <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-green-100">
-                <Smartphone className="size-8 text-green-600" />
+              <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-secondary">
+                <Smartphone className="size-8 text-primary" />
               </div>
               <CardTitle className="text-xl">Get it on Google Play</CardTitle>
               <CardDescription>Requires Android 10 or later</CardDescription>
@@ -74,7 +75,7 @@ export default function DownloadPage() {
               <Button
                 disabled
                 size="lg"
-                className="bg-green-600 text-white hover:bg-green-700"
+                className="rounded-3xl bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 (Coming Soon)
               </Button>
@@ -84,10 +85,10 @@ export default function DownloadPage() {
       </section>
 
       {/* QR Code Section */}
-      <section className="bg-green-50 px-6 py-16">
+      <section className="px-6 py-16">
         <div className="mx-auto max-w-4xl text-center">
           <div className="mb-2 flex justify-center">
-            <QrCode className="size-8 text-green-600" />
+            <QrCode className="size-8 text-primary" />
           </div>
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Scan to Download
@@ -98,13 +99,13 @@ export default function DownloadPage() {
           </p>
           <div className="mx-auto mt-10 grid max-w-md gap-8 sm:grid-cols-2">
             <div className="flex flex-col items-center gap-4">
-              <div className="flex size-40 items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-white">
+              <div className="flex size-40 items-center justify-center rounded-3xl border-2 border-dashed border-border bg-card">
                 <p className="text-sm text-muted-foreground">iOS QR Code</p>
               </div>
               <p className="text-sm font-medium">App Store</p>
             </div>
             <div className="flex flex-col items-center gap-4">
-              <div className="flex size-40 items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-white">
+              <div className="flex size-40 items-center justify-center rounded-3xl border-2 border-dashed border-border bg-card">
                 <p className="text-sm text-muted-foreground">Android QR Code</p>
               </div>
               <p className="text-sm font-medium">Google Play</p>
@@ -117,7 +118,7 @@ export default function DownloadPage() {
       <section className="px-6 py-16">
         <div className="mx-auto max-w-4xl">
           <div className="mb-2 flex justify-center">
-            <Monitor className="size-8 text-green-600" />
+            <Monitor className="size-8 text-primary" />
           </div>
           <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">
             System Requirements
@@ -127,51 +128,51 @@ export default function DownloadPage() {
             experience.
           </p>
           <div className="mx-auto mt-10 grid max-w-3xl gap-8 sm:grid-cols-2">
-            <Card>
+            <Card className="rounded-4xl border-2 border-border/70 bg-card/90">
               <CardHeader>
                 <CardTitle>iOS</CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3 text-sm text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     iOS 15.0 or later
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Compatible with iPhone and iPad
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Approximately 50 MB of storage
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Internet connection required
                   </li>
                 </ul>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="rounded-4xl border-2 border-border/70 bg-card/90">
               <CardHeader>
                 <CardTitle>Android</CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3 text-sm text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Android 10 or later
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Compatible with phones and tablets
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Approximately 45 MB of storage
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-green-500" />
+                    <span className="mt-1 block size-1.5 shrink-0 rounded-full bg-primary" />
                     Internet connection required
                   </li>
                 </ul>
@@ -183,7 +184,10 @@ export default function DownloadPage() {
 
       {/* Back to Home */}
       <section className="px-6 pb-16 text-center">
-        <Button asChild variant="outline">
+        <Button
+          asChild
+          className="rounded-3xl border border-[#255938]/70 bg-[#255938] text-primary-foreground hover:bg-[#255938]/90"
+        >
           <Link href="/">Back to Home</Link>
         </Button>
       </section>

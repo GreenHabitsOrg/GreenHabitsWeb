@@ -3,8 +3,8 @@ import { Leaf } from "lucide-react";
 
 const footerLinks = {
   company: [
-    { href: "/about", label: "About" },
-    { href: "/blog", label: "Blog" },
+    { href: "/", label: "Home" },
+    { href: "/download", label: "Download" },
   ],
   support: [
     { href: "/faq", label: "FAQ" },
@@ -23,8 +23,9 @@ const footerLinks = {
 
 export function Footer() {
   return (
-    <footer className="border-t bg-muted/40">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="bg-transparent">
+      <div className="mx-auto max-w-7xl px-4 pb-12 pt-0 sm:px-6 lg:px-8">
+        <div className="rounded-4xl border border-border/70 bg-card/70 p-8 sm:p-10">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <h3 className="mb-4 text-sm font-semibold text-foreground">
@@ -103,7 +104,9 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center gap-4 border-t pt-8 sm:flex-row sm:justify-between">
           <div className="flex items-center gap-2">
-            <Leaf className="size-5 text-primary" />
+            <div className="rounded-full bg-secondary p-1.5">
+              <Leaf className="size-4 text-primary" />
+            </div>
             <p className="text-sm text-muted-foreground">
               &copy; 2026  GreenHabits. All rights reserved.
             </p>
@@ -111,6 +114,7 @@ export function Footer() {
           <p className="text-sm text-muted-foreground">
             Making sustainability rewarding.
           </p>
+        </div>
         </div>
       </div>
     </footer>
