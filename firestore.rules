@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Auth helper
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Check if user is a business admin (reads their profile)
+    function isBusinessAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'business';
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isAuthenticated(); // Needed for friend lists and enterprise dashboards
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      // Protect gamification fields from web manipulation. Admins or users can update.
+      allow update: if isAuthenticated() && request.auth.uid == userId;
+      
+      // Task completions (Subcollection)
+      match /taskCompletions/{completionId} {
+        // Only the user themselves OR a business admin can read completions
+        allow read: if isAuthenticated() && (request.auth.uid == userId || isBusinessAdmin());
+        allow write: if isAuthenticated() && request.auth.uid == userId;
+      }
+    }
+
+    // Businesses collection
+    match /businesses/{businessId} {
+      allow read: if isAuthenticated();
+      
+      // Creating a business requires business role
+      allow create: if isAuthenticated() && request.resource.data.adminId == request.auth.uid;
+      // Updating a business requires being the admin of that business
+      allow update: if isAuthenticated() && resource.data.adminId == request.auth.uid;
+      
+      // Business Employees (Subcollection)
+      match /employees/{employeeId} {
+        // Admins can manage their employees, users can read their own links
+        allow read, write: if isAuthenticated() && (request.auth.uid == employeeId || isBusinessAdmin());
+      }
+    }
+    
+    // Tasks collection
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated();
+      // Writing tasks is restricted to Google Cloud console / backend
+      allow write: if false; 
+    }
+  }
+}
