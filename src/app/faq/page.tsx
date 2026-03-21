@@ -73,8 +73,9 @@ const faqCategories = [
 export default function FAQPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <section className="bg-gradient-to-b from-green-50 to-background px-6 py-24 sm:py-32">
+      <section className="relative overflow-hidden px-6 pb-20 pt-20 sm:pt-24">
+        <div className="absolute right-6 top-6 z-0 h-36 w-36 rounded-full bg-secondary/70" />
+        <div className="absolute left-6 top-14 z-0 h-44 w-44 rounded-full bg-muted/70" />
         <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
             Frequently Asked Questions
@@ -89,8 +90,8 @@ export default function FAQPage() {
       <section className="px-6 py-16">
         <div className="mx-auto max-w-3xl">
           {faqCategories.map((category, categoryIndex) => (
-            <div key={category.category} className="mb-12">
-              <h2 className="mb-6 text-2xl font-semibold text-green-700">
+            <div key={category.category} className="mb-12 rounded-4xl border-2 border-border/70 bg-card/90 p-6 sm:p-8">
+              <h2 className="mb-6 text-2xl font-semibold text-primary">
                 {category.category}
               </h2>
               <Accordion type="single" collapsible className="w-full">
@@ -114,7 +115,7 @@ export default function FAQPage() {
       </section>
 
       {/* Contact CTA */}
-      <section className="bg-green-50 px-6 py-16">
+      <section className="px-6 py-16">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-2xl font-bold tracking-tight">
             Still have questions?
@@ -127,7 +128,7 @@ export default function FAQPage() {
             <Button
               asChild
               size="lg"
-              className="bg-green-600 text-white hover:bg-green-700"
+              className="rounded-3xl bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <Link href="/contact">Contact Us</Link>
             </Button>
@@ -135,12 +136,6 @@ export default function FAQPage() {
         </div>
       </section>
 
-      {/* Back to Home */}
-      <section className="px-6 py-16 text-center">
-        <Button asChild variant="outline">
-          <Link href="/">Back to Home</Link>
-        </Button>
-      </section>
     </div>
   );
 }

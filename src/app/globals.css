@@ -48,25 +48,25 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.98 0.005 150);
-  --foreground: oklch(0.145 0.03 150);
+  --radius: 0.9rem;
+  --background: oklch(0.965 0.012 92);
+  --foreground: oklch(0.28 0.08 154);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0.03 150);
+  --card-foreground: oklch(0.28 0.08 154);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0.03 150);
-  --primary: oklch(0.35 0.15 150);
+  --popover-foreground: oklch(0.28 0.08 154);
+  --primary: oklch(0.4 0.13 154);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.94 0.03 150);
-  --secondary-foreground: oklch(0.25 0.1 150);
-  --muted: oklch(0.95 0.02 150);
-  --muted-foreground: oklch(0.45 0.05 150);
-  --accent: oklch(0.92 0.04 150);
-  --accent-foreground: oklch(0.25 0.1 150);
+  --secondary: oklch(0.92 0.018 152);
+  --secondary-foreground: oklch(0.29 0.08 154);
+  --muted: oklch(0.94 0.016 96);
+  --muted-foreground: oklch(0.52 0.04 130);
+  --accent: oklch(0.9 0.022 24);
+  --accent-foreground: oklch(0.3 0.07 154);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.02 150);
-  --input: oklch(0.9 0.02 150);
-  --ring: oklch(0.35 0.15 150);
+  --border: oklch(0.87 0.02 105);
+  --input: oklch(0.88 0.02 105);
+  --ring: oklch(0.4 0.13 154);
   --chart-1: oklch(0.45 0.18 150);
   --chart-2: oklch(0.55 0.14 160);
   --chart-3: oklch(0.65 0.16 135);
@@ -80,6 +80,11 @@
   --sidebar-accent-foreground: oklch(0.25 0.1 150);
   --sidebar-border: oklch(0.9 0.02 150);
   --sidebar-ring: oklch(0.35 0.15 150);
+  --surface-mint: oklch(0.93 0.02 151);
+  --surface-sand: oklch(0.9 0.024 94);
+  --surface-clay: oklch(0.88 0.022 37);
+  --surface-fog: oklch(0.97 0.008 120);
+  --surface-forest: oklch(0.9 0.03 155);
 }
 
 .dark {
@@ -114,6 +119,11 @@
   --sidebar-accent-foreground: oklch(0.96 0.01 150);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.55 0.18 150);
+  --surface-mint: oklch(0.22 0.03 150);
+  --surface-sand: oklch(0.2 0.03 98);
+  --surface-clay: oklch(0.19 0.03 36);
+  --surface-fog: oklch(0.18 0.02 130);
+  --surface-forest: oklch(0.26 0.05 154);
 }
 
 @layer base {
@@ -122,5 +132,328 @@
   }
   body {
     @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+  }
+
+  .main-background {
+    position: relative;
+    isolation: isolate;
+    background-image:
+      radial-gradient(
+        circle at 14% 10%,
+        color-mix(in oklab, var(--surface-mint) 92%, transparent) 0%,
+        transparent 42%
+      ),
+      radial-gradient(
+        circle at 86% 12%,
+        color-mix(in oklab, var(--surface-sand) 90%, transparent) 0%,
+        transparent 40%
+      ),
+      radial-gradient(
+        circle at 8% 86%,
+        color-mix(in oklab, var(--surface-clay) 85%, transparent) 0%,
+        transparent 34%
+      ),
+      radial-gradient(
+        circle at 92% 78%,
+        color-mix(in oklab, var(--surface-fog) 88%, transparent) 0%,
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at 52% 42%,
+        color-mix(in oklab, var(--surface-forest) 65%, transparent) 0%,
+        transparent 52%
+      ),
+      repeating-linear-gradient(
+        120deg,
+        color-mix(in oklab, var(--primary) 6%, transparent) 0px,
+        color-mix(in oklab, var(--primary) 6%, transparent) 2px,
+        transparent 2px,
+        transparent 20px
+      ),
+      repeating-radial-gradient(
+        circle at 0 0,
+        color-mix(in oklab, var(--secondary) 22%, transparent) 0px,
+        color-mix(in oklab, var(--secondary) 22%, transparent) 1px,
+        transparent 1px,
+        transparent 14px
+      );
+    background-size: auto, auto, auto, auto, auto, 170px 170px, 150px 150px;
+    background-position:
+      center,
+      center,
+      center,
+      center,
+      center,
+      0 0,
+      16px 16px;
+    background-attachment: fixed;
+    animation: soft-pan 26s ease-in-out infinite alternate;
+  }
+
+  .main-background::before {
+    content: "";
+    position: fixed;
+    inset: -15% -10%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.45;
+    background:
+      radial-gradient(circle at 16% 24%, color-mix(in oklab, var(--surface-mint) 95%, transparent), transparent 42%),
+      radial-gradient(circle at 84% 18%, color-mix(in oklab, var(--surface-sand) 92%, transparent), transparent 44%),
+      radial-gradient(circle at 72% 76%, color-mix(in oklab, var(--surface-forest) 80%, transparent), transparent 46%),
+      radial-gradient(circle at 24% 84%, color-mix(in oklab, var(--surface-clay) 78%, transparent), transparent 42%);
+    filter: blur(28px);
+    animation: aurora-drift 16s ease-in-out infinite alternate;
+  }
+
+  .main-background::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.22;
+    background-image:
+      linear-gradient(
+        115deg,
+        transparent 0%,
+        color-mix(in oklab, var(--primary) 20%, transparent) 18%,
+        transparent 34%,
+        color-mix(in oklab, var(--accent) 18%, transparent) 52%,
+        transparent 70%,
+        color-mix(in oklab, var(--secondary) 22%, transparent) 86%,
+        transparent 100%
+      ),
+      linear-gradient(
+        color-mix(in oklab, var(--primary) 20%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--primary) 20%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 220% 220%, 38px 38px, 38px 38px;
+    background-position: 0% 0%, 0 0, 0 0;
+    mask-image: radial-gradient(circle at 50% 45%, black 28%, transparent 90%);
+    animation: mesh-shift 22s linear infinite;
+  }
+
+  .global-bg-effects {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+  }
+
+  .global-bg-effects .blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(14px);
+    opacity: 0.42;
+    mix-blend-mode: multiply;
+    animation: blob-float 18s ease-in-out infinite;
+  }
+
+  .global-bg-effects .blob-1 {
+    width: 22rem;
+    height: 22rem;
+    left: -5rem;
+    top: 10vh;
+    background: color-mix(in oklab, var(--surface-mint) 96%, transparent);
+  }
+
+  .global-bg-effects .blob-2 {
+    width: 20rem;
+    height: 20rem;
+    right: -3rem;
+    top: 18vh;
+    background: color-mix(in oklab, var(--surface-sand) 96%, transparent);
+    animation-delay: -6s;
+  }
+
+  .global-bg-effects .blob-3 {
+    width: 24rem;
+    height: 24rem;
+    left: 22vw;
+    bottom: -10rem;
+    background: color-mix(in oklab, var(--surface-clay) 90%, transparent);
+    animation-delay: -10s;
+  }
+
+  .global-bg-effects .blob-4 {
+    width: 18rem;
+    height: 18rem;
+    right: 18vw;
+    bottom: 10vh;
+    background: color-mix(in oklab, var(--surface-forest) 80%, transparent);
+    animation-delay: -14s;
+  }
+
+  .global-bg-effects .ring {
+    position: absolute;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--primary) 24%, transparent);
+    opacity: 0.35;
+    animation: ring-pulse 9s ease-in-out infinite;
+  }
+
+  .global-bg-effects .ring-1 {
+    width: 26rem;
+    height: 26rem;
+    left: -6rem;
+    bottom: 16vh;
+  }
+
+  .global-bg-effects .ring-2 {
+    width: 20rem;
+    height: 20rem;
+    right: 8vw;
+    top: 6vh;
+    animation-delay: -4s;
+  }
+
+  .global-bg-effects .ring-3 {
+    width: 16rem;
+    height: 16rem;
+    right: 18vw;
+    bottom: 4vh;
+    animation-delay: -7s;
+  }
+
+  .global-bg-effects .sparkles {
+    position: absolute;
+    inset: 0;
+    opacity: 0.28;
+    background-image:
+      radial-gradient(circle at 20% 30%, color-mix(in oklab, var(--primary) 40%, transparent) 1.1px, transparent 1.1px),
+      radial-gradient(circle at 72% 22%, color-mix(in oklab, var(--secondary) 44%, transparent) 1.2px, transparent 1.2px),
+      radial-gradient(circle at 82% 72%, color-mix(in oklab, var(--accent) 42%, transparent) 1px, transparent 1px),
+      radial-gradient(circle at 34% 80%, color-mix(in oklab, var(--primary) 36%, transparent) 1.1px, transparent 1.1px);
+    background-size: 220px 220px, 280px 280px, 240px 240px, 300px 300px;
+    animation: sparkle-drift 24s linear infinite;
+  }
+
+  .section-wrap {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  .fun-surface {
+    @apply rounded-4xl border border-border/75 bg-card/80 shadow-sm backdrop-blur-md;
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--foreground) 9%, transparent),
+      0 24px 44px color-mix(in oklab, var(--primary) 9%, transparent);
+  }
+
+  .float-lift {
+    @apply transition duration-300 ease-out;
+  }
+
+  .float-lift:hover {
+    transform: translateY(-4px) scale(1.01);
+  }
+
+  .headline-fun {
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  @keyframes soft-pan {
+    from {
+      background-position:
+        48% 50%,
+        52% 48%,
+        50% 52%,
+        50% 50%,
+        50% 50%,
+        0 0,
+        16px 16px;
+    }
+    to {
+      background-position:
+        52% 46%,
+        48% 52%,
+        52% 56%,
+        50% 48%,
+        50% 52%,
+        0 0,
+        16px 16px;
+    }
+  }
+
+  @keyframes mesh-shift {
+    from {
+      background-position: 0% 50%, 0 0, 0 0;
+    }
+    to {
+      background-position: 100% 50%, 0 0, 0 0;
+    }
+  }
+
+  @keyframes aurora-drift {
+    from {
+      transform: translate3d(-14px, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(18px, -12px, 0) scale(1.08);
+    }
+  }
+
+  @keyframes blob-float {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(0, -20px, 0) scale(1.07);
+    }
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes ring-pulse {
+    0% {
+      transform: scale(1);
+      opacity: 0.2;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 0.4;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes sparkle-drift {
+    from {
+      background-position: 0 0, 0 0, 0 0, 0 0;
+    }
+    to {
+      background-position: 220px 120px, -260px 110px, 140px -200px, -220px -150px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .main-background::before {
+      opacity: 0.35;
+      filter: blur(24px);
+    }
+
+    .main-background::after {
+      opacity: 0.16;
+      background-size: 220% 220%, 28px 28px, 28px 28px;
+    }
+
+    .global-bg-effects .blob {
+      opacity: 0.28;
+    }
+
+    .global-bg-effects .sparkles {
+      opacity: 0.18;
+    }
   }
 }
