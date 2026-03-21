@@ -83,7 +83,7 @@ export function DateRangePicker({
             onClick={() => handlePreset(preset)}
             className={
               activePreset === preset.label
-                ? "bg-green-600 text-white hover:bg-green-700"
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
                 : ""
             }
           >
@@ -133,7 +133,7 @@ export function DateRangePicker({
         {onApply && (
           <Button
             onClick={onApply}
-            className="bg-green-600 text-white hover:bg-green-700"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             Apply
           </Button>

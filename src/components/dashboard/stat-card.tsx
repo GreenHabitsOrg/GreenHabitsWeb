@@ -19,24 +19,24 @@ interface StatCardProps {
 
 const variantStyles = {
   default: {
-    iconBg: "bg-gray-100",
-    iconColor: "text-gray-600",
+    iconBg: "bg-primary/15",
+    iconColor: "text-primary",
   },
   green: {
-    iconBg: "bg-green-100",
-    iconColor: "text-green-600",
+    iconBg: "bg-primary/15",
+    iconColor: "text-primary",
   },
   blue: {
-    iconBg: "bg-blue-100",
-    iconColor: "text-blue-600",
+    iconBg: "bg-chart-2/15",
+    iconColor: "text-chart-2",
   },
   amber: {
-    iconBg: "bg-amber-100",
-    iconColor: "text-amber-600",
+    iconBg: "bg-chart-3/15",
+    iconColor: "text-chart-3",
   },
   rose: {
-    iconBg: "bg-rose-100",
-    iconColor: "text-rose-600",
+    iconBg: "bg-chart-4/15",
+    iconColor: "text-chart-4",
   },
 };
 
@@ -52,7 +52,7 @@ export function StatCard({
   const styles = variantStyles[variant];
 
   return (
-    <Card className="relative overflow-hidden border-0 shadow-md transition-all hover:shadow-lg">
+    <Card className="fun-surface relative overflow-hidden float-lift">
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div className="space-y-2">
@@ -72,12 +72,12 @@ export function StatCard({
         {trend !== undefined && (
           <div className="mt-4 flex items-center gap-1.5 text-sm">
             {trend > 0 ? (
-              <span className="flex items-center gap-1 text-green-600">
+              <span className="flex items-center gap-1 text-primary">
                 <TrendingUp className="h-4 w-4" />
                 +{trend.toFixed(1)}%
               </span>
             ) : trend < 0 ? (
-              <span className="flex items-center gap-1 text-rose-600">
+              <span className="flex items-center gap-1 text-chart-4">
                 <TrendingDown className="h-4 w-4" />
                 {trend.toFixed(1)}%
               </span>
@@ -98,14 +98,14 @@ export function StatCard({
       <div
         className={`absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r ${
           variant === "green"
-            ? "from-green-400 to-emerald-500"
+            ? "from-primary/50 to-primary"
             : variant === "blue"
-              ? "from-blue-400 to-cyan-500"
+              ? "from-chart-2/50 to-chart-2"
               : variant === "amber"
-                ? "from-amber-400 to-orange-500"
+                ? "from-chart-3/50 to-chart-3"
                 : variant === "rose"
-                  ? "from-rose-400 to-pink-500"
-                  : "from-gray-300 to-gray-400"
+                  ? "from-chart-4/50 to-chart-4"
+                  : "from-muted to-muted-foreground/30"
         }`}
       />
     </Card>

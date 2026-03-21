@@ -32,22 +32,24 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <div className="relative flex min-h-screen flex-col">
-          <div className="global-bg-effects" aria-hidden="true">
-            <div className="blob blob-1" />
-            <div className="blob blob-2" />
-            <div className="blob blob-3" />
-            <div className="blob blob-4" />
-            <div className="ring ring-1" />
-            <div className="ring ring-2" />
-            <div className="ring ring-3" />
-            <div className="sparkles" />
+        <Providers>
+          <div className="relative flex min-h-screen flex-col">
+            <div className="global-bg-effects" aria-hidden="true">
+              <div className="blob blob-1" />
+              <div className="blob blob-2" />
+              <div className="blob blob-3" />
+              <div className="blob blob-4" />
+              <div className="ring ring-1" />
+              <div className="ring ring-2" />
+              <div className="ring ring-3" />
+              <div className="sparkles" />
+            </div>
+            <Navbar />
+            <main className="main-background relative z-10 flex-grow">{children}</main>
+            <Footer />
           </div>
-          <Navbar />
-          <main className="main-background relative z-10 flex-grow">{children}</main>
-          <Footer />
-        </div>
-        <Toaster />
+          <Toaster />
+        </Providers>
       </body>
     </html>
   );

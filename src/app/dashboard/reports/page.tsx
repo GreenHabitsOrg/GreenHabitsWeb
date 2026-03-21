@@ -131,7 +131,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Date range picker */}
-      <Card className="border-0 shadow-md">
+      <Card className="fun-surface overflow-hidden float-lift">
         <CardHeader>
           <CardTitle className="text-lg">Select Report Period</CardTitle>
           <CardDescription>
@@ -152,31 +152,31 @@ export default function ReportsPage() {
       {/* Report summary */}
       {hasGenerated && !loading && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <Card className="border-0 bg-gradient-to-br from-green-50 to-emerald-50 shadow-sm">
+          <Card className="fun-surface bg-primary/10 border-primary/20 float-lift">
             <CardContent className="p-5 text-center">
-              <p className="text-3xl font-bold text-green-700">
+              <p className="text-3xl font-bold text-primary">
                 {totalCO2.toFixed(1)} kg
               </p>
-              <p className="text-sm text-green-600/80">CO₂ Saved</p>
+              <p className="text-sm text-primary/80">CO₂ Saved</p>
             </CardContent>
           </Card>
-          <Card className="border-0 bg-gradient-to-br from-blue-50 to-cyan-50 shadow-sm">
+          <Card className="fun-surface bg-chart-2/10 border-chart-2/20 float-lift">
             <CardContent className="p-5 text-center">
-              <p className="text-3xl font-bold text-blue-700">{totalPoints}</p>
-              <p className="text-sm text-blue-600/80">Points Earned</p>
+              <p className="text-3xl font-bold text-chart-2">{totalPoints}</p>
+              <p className="text-sm text-chart-2/80">Points Earned</p>
             </CardContent>
           </Card>
-          <Card className="border-0 bg-gradient-to-br from-amber-50 to-orange-50 shadow-sm">
+          <Card className="fun-surface bg-chart-3/10 border-chart-3/20 float-lift">
             <CardContent className="p-5 text-center">
-              <p className="text-3xl font-bold text-amber-700">{uniqueDays}</p>
-              <p className="text-sm text-amber-600/80">Active Days</p>
+              <p className="text-3xl font-bold text-chart-3">{uniqueDays}</p>
+              <p className="text-sm text-chart-3/80">Active Days</p>
             </CardContent>
           </Card>
         </div>
       )}
 
       {/* Report table */}
-      <Card className="border-0 shadow-md">
+      <Card className="fun-surface overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-lg">Report Preview</CardTitle>
@@ -187,7 +187,7 @@ export default function ReportsPage() {
           <Button
             onClick={handleDownload}
             disabled={reportData.length === 0 || loading}
-            className="bg-green-600 text-white hover:bg-green-700"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Download className="mr-2 h-4 w-4" />
             Download CSV
@@ -196,7 +196,7 @@ export default function ReportsPage() {
         <CardContent>
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : reportData.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -241,7 +241,7 @@ export default function ReportsPage() {
                         {entry.date}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium capitalize text-green-700">
+                        <span className="inline-flex items-center rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-medium capitalize text-primary">
                           {entry.category}
                         </span>
                       </td>
@@ -253,7 +253,7 @@ export default function ReportsPage() {
                           {entry.employeeName}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-right font-medium text-green-600">
+                      <td className="px-4 py-3 text-right font-medium text-primary">
                         {entry.co2SavedKg.toFixed(2)}
                       </td>
                       <td className="px-4 py-3 text-right">

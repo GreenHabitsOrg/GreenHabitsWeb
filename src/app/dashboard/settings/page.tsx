@@ -59,7 +59,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Editable Profile Settings */}
-      <Card className="border-0 shadow-md">
+      <Card className="fun-surface overflow-hidden float-lift">
         <form onSubmit={handleUpdateProfile}>
           <CardHeader>
             <CardTitle className="text-lg">Profile Information</CardTitle>
@@ -67,7 +67,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex items-center gap-6 pb-4">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-3xl font-bold text-white shadow-inner">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-3xl font-bold text-primary-foreground shadow-inner">
                 {(
                   displayName?.[0] ||
                   userProfile?.displayName?.[0] ||
@@ -81,7 +81,7 @@ export default function SettingsPage() {
                 </h3>
                 <Badge
                   variant="secondary"
-                  className="bg-green-100 text-green-700 capitalize w-fit"
+                  className="bg-primary/20 text-primary capitalize w-fit"
                 >
                   {role || "user"} Account
                 </Badge>
@@ -152,7 +152,7 @@ export default function SettingsPage() {
             <Button
               type="submit"
               disabled={isUpdating || displayName === userProfile?.displayName}
-              className="bg-green-600 hover:bg-green-700 text-white min-w-[120px]"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[120px]"
             >
               {isUpdating ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -166,7 +166,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* Stats card (Read Only via Mobile App sync) */}
-      <Card className="border-0 shadow-md">
+      <Card className="fun-surface overflow-hidden float-lift">
         <CardHeader>
           <CardTitle className="text-lg">Gamification Stats</CardTitle>
           <CardDescription>
@@ -175,26 +175,26 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-xl border bg-card p-4 text-center shadow-sm">
-              <p className="text-2xl font-bold text-green-600">
+            <div className="rounded-2xl border border-border/50 bg-primary/5 p-4 text-center backdrop-blur-sm shadow-sm">
+              <p className="text-2xl font-bold text-primary">
                 {userProfile?.stats?.totalPoints || 0}
               </p>
               <p className="text-xs font-medium text-muted-foreground mt-1">Total Points</p>
             </div>
-            <div className="rounded-xl border bg-card p-4 text-center shadow-sm">
-              <p className="text-2xl font-bold text-blue-600">
+            <div className="rounded-2xl border border-border/50 bg-primary/5 p-4 text-center backdrop-blur-sm shadow-sm">
+              <p className="text-2xl font-bold text-chart-2">
                 {userProfile?.stats?.level || 1}
               </p>
               <p className="text-xs font-medium text-muted-foreground mt-1">Level</p>
             </div>
-            <div className="rounded-xl border bg-card p-4 text-center shadow-sm">
-              <p className="text-2xl font-bold text-amber-600">
+            <div className="rounded-2xl border border-border/50 bg-primary/5 p-4 text-center backdrop-blur-sm shadow-sm">
+              <p className="text-2xl font-bold text-chart-3">
                 {userProfile?.stats?.completedHabits || 0}
               </p>
               <p className="text-xs font-medium text-muted-foreground mt-1">Habits Done</p>
             </div>
-            <div className="rounded-xl border bg-card p-4 text-center shadow-sm">
-              <p className="text-2xl font-bold text-rose-600">
+            <div className="rounded-2xl border border-border/50 bg-primary/5 p-4 text-center backdrop-blur-sm shadow-sm">
+              <p className="text-2xl font-bold text-chart-4">
                 {(userProfile?.stats?.carbonSaved || 0).toFixed(1)}
               </p>
               <p className="text-xs font-medium text-muted-foreground mt-1">CO₂ Saved (kg)</p>
