@@ -50,6 +50,7 @@ export interface UserSettings {
   darkMode: boolean;
   language: string;
   shareDataForImpact: boolean;
+  workplaceAnonymity?: boolean;
 }
 
 // ═══════════════════════════════════════

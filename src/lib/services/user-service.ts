@@ -75,6 +75,7 @@ export const userService = {
         darkMode: false,
         language: "en",
         shareDataForImpact: true,
+        workplaceAnonymity: false,
       },
 
       createdAt: serverTimestamp(),

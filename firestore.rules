@@ -6,10 +6,22 @@ service cloud.firestore {
     function isAuthenticated() {
       return request.auth != null;
     }
+
+    function currentUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserRole() {
+      return currentUserDoc().data.role;
+    }
+
+    function isB2CUser() {
+      return currentUserRole() == 'user' || !("role" in currentUserDoc().data);
+    }
     
     // Check if user is a business admin (reads their profile)
     function isBusinessAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'business';
+      return currentUserRole() == 'business';
     }
 
     // User profiles
@@ -25,6 +37,21 @@ service cloud.firestore {
         allow read: if isAuthenticated() && (request.auth.uid == userId || isBusinessAdmin());
         allow write: if isAuthenticated() && request.auth.uid == userId;
       }
+
+      // Friends (B2C social)
+      match /friends/{friendId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+      }
+
+      // Friend requests sent (B2C social)
+      match /friendRequestsSent/{recipientId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+      }
+
+      // Friend requests received (B2C social)
+      match /friendRequestsReceived/{senderId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+      }
     }
 
     // Businesses collection
@@ -32,14 +59,25 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       
       // Creating a business requires business role
-      allow create: if isAuthenticated() && request.resource.data.adminId == request.auth.uid;
+      allow create: if isAuthenticated() && (
+        request.resource.data.adminId == request.auth.uid ||
+        request.resource.data.ownerId == request.auth.uid
+      );
       // Updating a business requires being the admin of that business
-      allow update: if isAuthenticated() && resource.data.adminId == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        resource.data.adminId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid
+      );
       
       // Business Employees (Subcollection)
       match /employees/{employeeId} {
         // Admins can manage their employees, users can read their own links
-        allow read, write: if isAuthenticated() && (request.auth.uid == employeeId || isBusinessAdmin());
+        allow read, write: if isAuthenticated() && (
+          request.auth.uid == employeeId ||
+          get(/databases/$(database)/documents/businesses/$(businessId)).data.adminId == request.auth.uid ||
+          get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid ||
+          isBusinessAdmin()
+        );
       }
     }
     
@@ -48,6 +86,22 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       // Writing tasks is restricted to Google Cloud console / backend
       allow write: if false; 
+    }
+
+    // B2C mobile content collections
+    match /rewards/{rewardId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /categoryLabelsRewards/{labelId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /ecoFriendlyQuotes/{quoteId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
   }
 }

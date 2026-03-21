@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 
@@ -10,14 +10,36 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, userProfile, role, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && !user) {
       router.push("/login");
+      return;
     }
-  }, [user, loading, router]);
+
+    if (!loading && user) {
+      const currentRole = role || userProfile?.role || "user";
+      const isWorkplaceRoute = pathname.startsWith("/dashboard/workplace");
+
+      if (currentRole === "business") {
+        if (pathname === "/dashboard") {
+          router.push("/dashboard/workplace");
+          return;
+        }
+        if (pathname === "/dashboard/reports" || pathname === "/dashboard/goals") {
+          router.push("/dashboard/workplace");
+          return;
+        }
+      }
+
+      if (currentRole === "user" && isWorkplaceRoute) {
+        router.push("/dashboard");
+      }
+    }
+  }, [user, userProfile, role, loading, pathname, router]);
 
   if (loading) {
     return (
