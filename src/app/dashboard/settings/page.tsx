@@ -50,7 +50,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="max-w-4xl space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="text-muted-foreground">
@@ -61,12 +61,12 @@ export default function SettingsPage() {
       {/* Editable Profile Settings */}
       <Card className="fun-surface overflow-hidden float-lift">
         <form onSubmit={handleUpdateProfile}>
-          <CardHeader>
+          <CardHeader className="pb-4">
             <CardTitle className="text-lg">Profile Information</CardTitle>
             <CardDescription>Update your personal details</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center gap-6 pb-4">
+          <CardContent className="space-y-5 pt-0">
+            <div className="flex items-center gap-4 pb-2">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-3xl font-bold text-primary-foreground shadow-inner">
                 {(
                   displayName?.[0] ||
@@ -88,7 +88,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="displayName">Display Name</Label>
                 <div className="relative">
@@ -119,7 +119,13 @@ export default function SettingsPage() {
                 </p>
               </div>
 
-              <div className="space-y-2">
+              <div
+                className={
+                  userProfile?.businessId
+                    ? "space-y-2 pb-2"
+                    : "space-y-2 pb-2 sm:col-span-2"
+                }
+              >
                 <Label htmlFor="role">Account Type</Label>
                 <div className="relative">
                   <Shield className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -148,7 +154,7 @@ export default function SettingsPage() {
               )}
             </div>
           </CardContent>
-          <CardFooter className="border-t bg-muted/20 px-6 py-4 flex justify-end">
+          <CardFooter className="flex justify-end px-5 py-3">
             <Button
               type="submit"
               disabled={isUpdating || displayName === userProfile?.displayName}
