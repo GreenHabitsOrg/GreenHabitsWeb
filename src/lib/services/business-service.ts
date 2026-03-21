@@ -238,7 +238,7 @@ export const businessService = {
       const snapshot = await getDocs(q);
 
       let empCO2 = 0;
-      let empHabits = snapshot.size;
+      const empHabits = snapshot.size;
 
       // Group by taskId for efficient counting
       const taskCounts = new Map<string, number>();

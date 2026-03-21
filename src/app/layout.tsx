@@ -45,8 +45,10 @@ export default function RootLayout({
               <div className="sparkles" />
             </div>
             <Navbar />
-            <main className="main-background relative z-10 flex-grow">{children}</main>
-            <Footer />
+            <div className="main-background relative z-10 flex-grow">
+              <main className="relative z-10">{children}</main>
+              <Footer />
+            </div>
           </div>
           <Toaster />
         </Providers>
