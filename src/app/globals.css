@@ -196,7 +196,7 @@
     position: fixed;
     inset: -15% -10%;
     pointer-events: none;
-    z-index: 0;
+    z-index: -1;
     opacity: 0.45;
     background:
       radial-gradient(circle at 16% 24%, color-mix(in oklab, var(--surface-mint) 95%, transparent), transparent 42%),
@@ -212,7 +212,7 @@
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 0;
+    z-index: -1;
     opacity: 0.22;
     background-image:
       linear-gradient(
@@ -241,10 +241,10 @@
   }
 
   .global-bg-effects {
-    position: fixed;
+    position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: 4;
+    z-index: 0;
     overflow: hidden;
   }
 
@@ -261,7 +261,7 @@
     width: 22rem;
     height: 22rem;
     left: -5rem;
-    top: 10vh;
+    top: 5%;
     background: color-mix(in oklab, var(--surface-mint) 96%, transparent);
   }
 
@@ -269,7 +269,7 @@
     width: 20rem;
     height: 20rem;
     right: -3rem;
-    top: 18vh;
+    top: 25%;
     background: color-mix(in oklab, var(--surface-sand) 96%, transparent);
     animation-delay: -6s;
   }
@@ -278,7 +278,7 @@
     width: 24rem;
     height: 24rem;
     left: 22vw;
-    bottom: -10rem;
+    top: 55%;
     background: color-mix(in oklab, var(--surface-clay) 90%, transparent);
     animation-delay: -10s;
   }
@@ -287,7 +287,7 @@
     width: 18rem;
     height: 18rem;
     right: 18vw;
-    bottom: 10vh;
+    top: 85%;
     background: color-mix(in oklab, var(--surface-forest) 80%, transparent);
     animation-delay: -14s;
   }
@@ -304,14 +304,14 @@
     width: 26rem;
     height: 26rem;
     left: -6rem;
-    bottom: 16vh;
+    top: 15%;
   }
 
   .global-bg-effects .ring-2 {
     width: 20rem;
     height: 20rem;
     right: 8vw;
-    top: 6vh;
+    top: 45%;
     animation-delay: -4s;
   }
 
@@ -319,7 +319,7 @@
     width: 16rem;
     height: 16rem;
     right: 18vw;
-    bottom: 4vh;
+    top: 75%;
     animation-delay: -7s;
   }
 
