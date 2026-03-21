@@ -34,7 +34,13 @@ jest.mock('@/lib/services/business-service', () => ({
     getBusinessEmployees: jest.fn().mockResolvedValue([
       { userId: 'emp1' },
       { userId: 'emp2' }
-    ])
+    ]) as jest.Mock,
+    getBusinessDashboardStats: jest.fn().mockResolvedValue({
+      totalCO2Saved: 100,
+      activeEmployees: 2,
+      co2PerEmployee: 50,
+      monthlyCostSavings: 30, // mapping monthlySavings directly or let test adjust
+    }) as jest.Mock,
   }
 }));
 

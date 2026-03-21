@@ -195,3 +195,168 @@ export interface TaskCompletion {
   emoji?: string;
   description?: string;
 }
+
+// ═══════════════════════════════════════
+// Business Member (businesses/{businessId}/members/{uid})
+// ═══════════════════════════════════════
+export interface BusinessMember {
+  uid: string;
+  role: 'employee' | 'manager' | 'admin';
+  status: 'active' | 'inactive';
+  joinedAt: Date;
+  invitedBy: string; // uid of the admin who sent the invite
+}
+
+// ═══════════════════════════════════════
+// ESG Metrics (businesses/{businessId}/esgMetrics/{periodId})
+// ═══════════════════════════════════════
+export interface EsgMetrics {
+  periodId: string; // e.g. "2026-Q1"
+  scope1Tons: number;
+  scope2Tons: number;
+  scope3Tons: number;
+  overallEsgScore: number;
+  esgTrendPercent: number;
+  sourceCompletenessFlags: Record<string, boolean>;
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// Resource Metrics (businesses/{businessId}/resourceMetrics/{periodId})
+// ═══════════════════════════════════════
+export interface ResourceMetrics {
+  periodId: string;
+  energy: {
+    totalKwh: number;
+    renewablePercent: number;
+    fossilPercent: number;
+    efficiencyInitiatives: number;
+  };
+  waste: {
+    totalWasteTons: number;
+    recyclingRatePercent: number;
+    hazardousWasteTons: number;
+  };
+  water: {
+    consumedM3: number;
+    recycledM3: number;
+    stressedAreaImpact: string;
+  };
+  biodiversity: {
+    landUseHectares: number;
+    ecosystemImpact: string;
+  };
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// Business Target (businesses/{businessId}/targets/{targetId})
+// ═══════════════════════════════════════
+export interface BusinessTarget {
+  id: string;
+  label: string;                  // e.g. "Net-Zero 2030"
+  baselineTons: number;
+  targetTons: number;
+  targetYear: number;
+  currentTons: number;            // updated each period
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// Business Alert (businesses/{businessId}/alerts/{alertId})
+// ═══════════════════════════════════════
+export interface BusinessAlert {
+  id: string;
+  severity: 'low' | 'medium' | 'high';
+  type: string;
+  message: string;
+  status: 'open' | 'resolved';
+  raisedAt: Date;
+  resolvedAt?: Date;
+}
+
+// ═══════════════════════════════════════
+// Workplace Goal (businesses/{businessId}/workplaceGoals/{goalId})
+// ═══════════════════════════════════════
+export interface WorkplaceGoal {
+  id: string;
+  title: string;
+  category: 'energy' | 'water' | 'waste' | 'transport';
+  periodLabel: string;            // e.g. "Q2 2026"
+  periodStart: string;            // YYYY-MM-DD
+  periodEnd: string;
+  target: number;
+  progress: number;
+  createdBy: string;              // uid
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// Business Invite (businesses/{businessId}/invites/{inviteId})
+// ═══════════════════════════════════════
+export interface BusinessInvite {
+  id: string;
+  tokenHash: string;              // SHA-256 of the plain token
+  email: string;
+  role: 'employee' | 'manager';
+  expiresAt: Date;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  invitedBy: string;              // uid of admin
+  acceptedBy?: string;            // uid of the user who accepted
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// User Goal (users/{uid}/goals/{goalId})
+// ═══════════════════════════════════════
+export interface UserGoal {
+  id: string;
+  title: string;
+  category: 'energy' | 'water' | 'waste' | 'transport';
+  periodLabel: string;
+  periodStart: string;            // YYYY-MM-DD
+  periodEnd: string;
+  target: number;                 // number of tasks to complete
+  progress: number;               // current completions
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// Workplace Overview (aggregated shape for pages)
+// ═══════════════════════════════════════
+export interface WorkplaceOverviewData {
+  totalCarbonFootprintTons: number;
+  renewableEnergyPercent: number;
+  overallEsgScore: number;
+  esgTrendPercent: number;
+  energy: {
+    totalKwh: number;
+    renewablePercent: number;
+    fossilPercent: number;
+    efficiencyInitiatives: number;
+  };
+  waste: {
+    totalWasteTons: number;
+    recyclingRatePercent: number;
+    hazardousWasteTons: number;
+  };
+  water: {
+    consumedM3: number;
+    recycledM3: number;
+    stressedAreaImpact: string;
+  };
+  biodiversity: {
+    landUseHectares: number;
+    ecosystemImpact: string;
+  };
+  netZero: {
+    currentTons: number;
+    targetTons: number;
+    targetYear: number;
+  };
+  alerts: BusinessAlert[];
+  scopeEmissions: Array<{ month: string; scope1: number; scope2: number; scope3: number }>;
+  source: 'firestore' | 'mock';
+}

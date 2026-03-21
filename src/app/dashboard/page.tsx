@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
 import { dashboardService } from "@/lib/services/dashboard-service";
+import { userService } from "@/lib/services/user-service";
 import {
   workplaceAlertsMock,
   workplaceOverviewMock,
@@ -219,7 +220,13 @@ function WorkplaceOverviewCards() {
   );
 }
 
-function TaskContributionGrid({ totalTasks }: { totalTasks: number }) {
+function TaskContributionGrid({ 
+  totalTasks,
+  activityHistory,
+}: { 
+  totalTasks: number;
+  activityHistory?: any[];
+}) {
   const contribution = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -238,30 +245,14 @@ function TaskContributionGrid({ totalTasks }: { totalTasks: number }) {
       };
     });
 
-    const currentMonthIndexes = dayItems
-      .map((day, index) => ({ day, index }))
-      .filter(
-        ({ day }) =>
-          day.date.getMonth() === today.getMonth() && day.date.getFullYear() === today.getFullYear()
-      )
-      .map(({ index }) => index);
-
-    if (totalTasks > 0 && currentMonthIndexes.length > 0) {
-      const rawWeights = currentMonthIndexes.map((_, rawIndex) => ((rawIndex * 37 + 11) % 5) + 1);
-      const weightSum = rawWeights.reduce((sum, weight) => sum + weight, 0);
-
-      const assigned = rawWeights.map((weight) => Math.floor((weight / weightSum) * totalTasks));
-      let remaining = totalTasks - assigned.reduce((sum, value) => sum + value, 0);
-      let pointer = 0;
-
-      while (remaining > 0) {
-        assigned[pointer % assigned.length] += 1;
-        remaining -= 1;
-        pointer += 1;
-      }
-
-      currentMonthIndexes.forEach((dayIndex, assignedIndex) => {
-        dayItems[dayIndex].count = assigned[assignedIndex];
+    if (activityHistory && activityHistory.length > 0) {
+      const dateMap = new Map<string, number>();
+      activityHistory.forEach((comp) => {
+        const d = comp.date.split("T")[0];
+        dateMap.set(d, (dateMap.get(d) || 0) + 1);
+      });
+      dayItems.forEach((day) => {
+        day.count = dateMap.get(day.dateLabel) || 0;
       });
     }
 
@@ -355,7 +346,7 @@ function TaskContributionGrid({ totalTasks }: { totalTasks: number }) {
 
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>Last 20 weeks</span>
-        <span>{totalTasks} tasks completed this month</span>
+        <span>{totalTasks} tasks completed all-time</span>
       </div>
     </div>
   );
@@ -363,10 +354,12 @@ function TaskContributionGrid({ totalTasks }: { totalTasks: number }) {
 
 function PersonalDashboard({
   metrics,
+  activityHistory,
   role,
   hasWorkplace,
 }: {
   metrics: DashboardMetrics | null;
+  activityHistory: any[];
   role: "user" | "employee";
   hasWorkplace: boolean;
 }) {
@@ -437,7 +430,10 @@ function PersonalDashboard({
             <CardTitle className="text-lg">Task Activity</CardTitle>
           </CardHeader>
           <CardContent>
-            <TaskContributionGrid totalTasks={metrics?.totalHabitsCompleted || 0} />
+            <TaskContributionGrid 
+              totalTasks={userProfile?.stats?.completedHabits || 0} 
+              activityHistory={activityHistory}
+            />
           </CardContent>
         </Card>
       </div>
@@ -467,10 +463,11 @@ function PersonalDashboard({
 export default function DashboardPage() {
   const { user, userProfile, role } = useAuth();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [activityHistory, setActivityHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchMetrics() {
+    async function fetchData() {
       if (!user || !userProfile) {
         setLoading(false);
         return;
@@ -483,6 +480,19 @@ export default function DashboardPage() {
           userProfile.businessId
         );
         setMetrics(data);
+
+        if (role !== "business") {
+          const today = new Date();
+          const startDate = new Date();
+          startDate.setDate(today.getDate() - 140);
+          
+          const historyStats = await userService.getUserDashboardStats(
+            user.uid,
+            startDate.toISOString().split("T")[0],
+            today.toISOString().split("T")[0]
+          );
+          setActivityHistory(historyStats.completions || []);
+        }
       } catch (error) {
         console.error("Error fetching dashboard metrics:", error);
       } finally {
@@ -490,7 +500,7 @@ export default function DashboardPage() {
       }
     }
 
-    fetchMetrics();
+    fetchData();
   }, [user, userProfile, role]);
 
   const currentRole = role || "user";
@@ -561,6 +571,7 @@ export default function DashboardPage() {
       ) : (
         <PersonalDashboard
           metrics={metrics}
+          activityHistory={activityHistory}
           role={isEmployee ? "employee" : "user"}
           hasWorkplace={Boolean(userProfile?.businessId)}
         />

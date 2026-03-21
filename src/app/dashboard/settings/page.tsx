@@ -44,6 +44,12 @@ export default function SettingsPage() {
         settings: {
           ...userProfile?.settings,
           workplaceAnonymity,
+          notificationsEnabled: userProfile?.settings?.notificationsEnabled ?? false,
+          dailyReminder: userProfile?.settings?.dailyReminder ?? false,
+          darkMode: userProfile?.settings?.darkMode ?? false,
+          shareDataForImpact: userProfile?.settings?.shareDataForImpact ?? false,
+          reminderTime: userProfile?.settings?.reminderTime ?? "09:00",
+          language: userProfile?.settings?.language ?? "en",
         },
       });
       toast.success("Profile updated successfully");

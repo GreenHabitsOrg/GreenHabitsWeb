@@ -1,122 +1,104 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { workplaceOverviewMock, workplaceReportEntriesMock } from "@/lib/services/dashboard-mock-data";
-import {
-  downloadBusinessEsgPdf,
-  downloadUserSustainabilityPdf,
-} from "../../../../lib/services/pdf-export";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/lib/context/auth-context";
+import { getWorkplaceOverview, getEmployeeTaskSummary } from "@/lib/services/aggregation-service";
+import { downloadBusinessEsgPdf } from "@/lib/services/pdf-export";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
+import type { WorkplaceOverviewData } from "@/types/types";
+
+type Preset = "last-month" | "year" | "lifetime" | "custom";
+
+function getDateRange(preset: Preset, customFrom: string, customTo: string) {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  if (preset === "last-month") {
+    const pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const pme = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { start: `${pm.getFullYear()}-${pad(pm.getMonth() + 1)}-01`, end: `${pme.getFullYear()}-${pad(pme.getMonth() + 1)}-${pme.getDate()}` };
+  }
+  if (preset === "year") {
+    const y = now.getFullYear() - 1;
+    return { start: `${y}-01-01`, end: `${y}-12-31` };
+  }
+  if (preset === "lifetime") {
+    return { start: "2020-01-01", end: now.toISOString().slice(0, 10) };
+  }
+  return { start: customFrom, end: customTo };
+}
 
 export default function WorkplaceReportsPage() {
-  const sortedEntryDates = [...workplaceReportEntriesMock]
-    .map((entry) => entry.date)
-    .sort((left, right) => left.localeCompare(right));
-  const defaultFromDate = sortedEntryDates[0] ?? "";
-  const defaultToDate = sortedEntryDates[sortedEntryDates.length - 1] ?? "";
+  const { userProfile } = useAuth();
+  const businessId = userProfile?.businessId ?? "";
+  const companyName = "Organization"; // placeholder until business profile is loaded
 
-  const [periodPreset, setPeriodPreset] = useState<"last-month" | "year" | "lifetime" | "custom">("year");
+  const [preset, setPreset] = useState<Preset>("year");
   const [hideIdentities, setHideIdentities] = useState(true);
-  const [customFromDate, setCustomFromDate] = useState(defaultFromDate);
-  const [customToDate, setCustomToDate] = useState(defaultToDate);
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState(new Date().toISOString().slice(0, 10));
 
-  const filteredEntries = useMemo(() => {
-    if (periodPreset === "lifetime") {
-      return workplaceReportEntriesMock;
+  const [overview, setOverview] = useState<WorkplaceOverviewData | null>(null);
+  const [entries, setEntries] = useState<Array<{
+    label: string; co2SavedKg: number; habitsCompleted: number; date: string; category: string; task: string; points: number;
+  }>>([]);
+  const [loading, setLoading] = useState(false);
+
+  const { start, end } = useMemo(() => getDateRange(preset, customFrom, customTo), [preset, customFrom, customTo]);
+
+  const periodLabel = useMemo(() => {
+    const labels: Record<Preset, string> = { "last-month": "Last Month", year: "Last Year", lifetime: "Lifetime", custom: `${start} to ${end}` };
+    return labels[preset];
+  }, [preset, start, end]);
+
+  const fetchData = useCallback(async () => {
+    if (!businessId) return;
+    setLoading(true);
+    try {
+      const [ov, emp] = await Promise.all([
+        getWorkplaceOverview(businessId),
+        getEmployeeTaskSummary(businessId, start, end, hideIdentities),
+      ]);
+      setOverview(ov);
+      setEntries(emp);
+    } catch (err) {
+      console.error("Failed to load workplace reports:", err);
+    } finally {
+      setLoading(false);
     }
+  }, [businessId, start, end, hideIdentities]);
 
-    const now = new Date();
+  useEffect(() => { fetchData(); }, [fetchData]);
 
-    if (periodPreset === "last-month") {
-      const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const previousMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const summary = useMemo(() => ({
+    totalCO2: entries.reduce((s, e) => s + e.co2SavedKg, 0),
+    totalPoints: entries.reduce((s, e) => s + e.points, 0),
+    count: entries.length,
+  }), [entries]);
 
-      return workplaceReportEntriesMock.filter((entry) => {
-        const entryDate = new Date(`${entry.date}T00:00:00`);
-        return entryDate >= previousMonthStart && entryDate < currentMonthStart;
-      });
+  const byEmployee = useMemo(() => {
+    const map: Record<string, { label: string; tasks: number; co2: number; points: number; lastDate: string }> = {};
+    for (const e of entries) {
+      if (!map[e.label]) map[e.label] = { label: e.label, tasks: 0, co2: 0, points: 0, lastDate: e.date };
+      map[e.label].tasks += 1;
+      map[e.label].co2 += e.co2SavedKg;
+      map[e.label].points += e.points;
+      if (e.date > map[e.label].lastDate) map[e.label].lastDate = e.date;
     }
-
-    if (periodPreset === "custom") {
-      if (!customFromDate || !customToDate) {
-        return [];
-      }
-
-      const fromDate = new Date(`${customFromDate}T00:00:00`);
-      const toDate = new Date(`${customToDate}T23:59:59`);
-
-      if (fromDate > toDate) {
-        return [];
-      }
-
-      return workplaceReportEntriesMock.filter((entry) => {
-        const entryDate = new Date(`${entry.date}T00:00:00`);
-        return entryDate >= fromDate && entryDate <= toDate;
-      });
-    }
-
-    const oneYearAgo = new Date(now);
-    oneYearAgo.setFullYear(now.getFullYear() - 1);
-
-    return workplaceReportEntriesMock.filter((entry) => {
-      const entryDate = new Date(`${entry.date}T00:00:00`);
-      return entryDate >= oneYearAgo && entryDate <= now;
-    });
-  }, [periodPreset, customFromDate, customToDate]);
-
-  const employeeReportRows = useMemo(() => {
-    const byEmployee = filteredEntries.reduce(
-      (acc, entry) => {
-        if (!acc[entry.employeeName]) {
-          acc[entry.employeeName] = {
-            employeeName: entry.employeeName,
-            tasksCompleted: 0,
-            totalCo2SavedKg: 0,
-            totalPoints: 0,
-            lastActivityDate: entry.date,
-          };
-        }
-
-        acc[entry.employeeName].tasksCompleted += 1;
-        acc[entry.employeeName].totalCo2SavedKg += entry.co2SavedKg;
-        acc[entry.employeeName].totalPoints += entry.points;
-
-        if (new Date(entry.date) > new Date(acc[entry.employeeName].lastActivityDate)) {
-          acc[entry.employeeName].lastActivityDate = entry.date;
-        }
-
-        return acc;
-      },
-      {} as Record<
-        string,
-        {
-          employeeName: string;
-          tasksCompleted: number;
-          totalCo2SavedKg: number;
-          totalPoints: number;
-          lastActivityDate: string;
-        }
-      >
-    );
-
-    return Object.values(byEmployee).sort((left, right) => right.totalPoints - left.totalPoints);
-  }, [filteredEntries]);
-
-  const summary = useMemo(() => {
-    const totalCo2 = filteredEntries.reduce((sum, item) => sum + item.co2SavedKg, 0);
-    const totalPoints = filteredEntries.reduce((sum, item) => sum + item.points, 0);
-    return { totalCo2, totalPoints, entries: filteredEntries.length };
-  }, [filteredEntries]);
+    return Object.values(map).sort((a, b) => b.points - a.points);
+  }, [entries]);
 
   const handleDownload = () => {
+    if (!overview) return;
     downloadBusinessEsgPdf({
-      periodLabel: periodPreset,
+      companyName,
+      periodLabel,
       hideEmployeeIdentities: hideIdentities,
-      overview: workplaceOverviewMock,
-      entries: filteredEntries,
+      overview,
+      entries: entries.map(e => ({ date: e.date, category: e.category, task: e.task, label: e.label, co2SavedKg: e.co2SavedKg, points: e.points })),
     });
   };
 
@@ -124,111 +106,79 @@ export default function WorkplaceReportsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Workplace Reports</h1>
-        <p className="text-muted-foreground">
-          ESG report overview with PDF export for selected period
-        </p>
+        <p className="text-muted-foreground">ESG summary with PDF export · Employee task completion overview</p>
       </div>
 
+      {/* Controls */}
       <Card className="fun-surface overflow-hidden">
         <CardHeader>
           <CardTitle className="text-lg">Report Options</CardTitle>
-          <CardDescription>Configure export period and employee identity visibility</CardDescription>
+          <CardDescription>Select period and identity visibility</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { value: "last-month", label: "Last Month" },
-              { value: "year", label: "Last Year" },
-              { value: "lifetime", label: "Lifetime" },
-              { value: "custom", label: "Custom" },
-            ].map((option) => (
-              <Button
-                key={option.value}
-                type="button"
-                variant={periodPreset === option.value ? "default" : "outline"}
-                className="justify-start"
-                onClick={() => setPeriodPreset(option.value as "last-month" | "year" | "lifetime" | "custom")}
-              >
-                {option.label}
-              </Button>
+            {([["last-month", "Last Month"], ["year", "Last Year"], ["lifetime", "Lifetime"], ["custom", "Custom"]] as [Preset, string][]).map(([v, l]) => (
+              <Button key={v} variant={preset === v ? "default" : "outline"} className="justify-start" onClick={() => setPreset(v)}>{l}</Button>
             ))}
           </div>
 
-          {periodPreset === "custom" && (
+          {preset === "custom" && (
             <div className="grid gap-3 rounded-lg border border-border/50 p-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="custom-from-date" className="text-sm">
-                  From
-                </Label>
-                <input
-                  id="custom-from-date"
-                  type="date"
-                  value={customFromDate}
-                  max={customToDate || undefined}
-                  onChange={(event) => setCustomFromDate(event.target.value)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                />
+                <Label htmlFor="custom-from">From</Label>
+                <input id="custom-from" type="date" value={customFrom} max={customTo} onChange={e => setCustomFrom(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="custom-to-date" className="text-sm">
-                  To
-                </Label>
-                <input
-                  id="custom-to-date"
-                  type="date"
-                  value={customToDate}
-                  min={customFromDate || undefined}
-                  onChange={(event) => setCustomToDate(event.target.value)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                />
+                <Label htmlFor="custom-to">To</Label>
+                <input id="custom-to" type="date" value={customTo} min={customFrom} onChange={e => setCustomTo(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
               </div>
             </div>
           )}
 
           <div className="flex items-center gap-2 rounded-lg border border-border/50 p-3">
-            <input
-              type="checkbox"
-              id="hide-identities"
-              checked={hideIdentities}
-              onChange={(event) => setHideIdentities(event.target.checked)}
-              className="h-4 w-4 rounded border border-border"
-            />
-            <Label htmlFor="hide-identities" className="text-sm">
-              Hide employee identities in report (default)
-            </Label>
+            <input type="checkbox" id="hide-ids" checked={hideIdentities} onChange={e => setHideIdentities(e.target.checked)} className="h-4 w-4 rounded border border-border" />
+            <Label htmlFor="hide-ids" className="text-sm cursor-pointer">Hide employee identities in report (default: on)</Label>
           </div>
+
+          <Button onClick={fetchData} variant="outline" disabled={loading} className="w-full sm:w-auto">
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {loading ? "Loading..." : "Apply"}
+          </Button>
         </CardContent>
       </Card>
 
+      {/* Summary KPIs */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="fun-surface">
-          <CardContent className="p-5 text-center">
-            <p className="text-3xl font-bold text-primary">{summary.totalCo2.toFixed(1)} kg</p>
-            <p className="text-xs text-muted-foreground">CO₂ Saved in Period</p>
-          </CardContent>
-        </Card>
-        <Card className="fun-surface">
-          <CardContent className="p-5 text-center">
-            <p className="text-3xl font-bold text-chart-2">{summary.totalPoints}</p>
-            <p className="text-xs text-muted-foreground">Points Logged</p>
-          </CardContent>
-        </Card>
-        <Card className="fun-surface">
-          <CardContent className="p-5 text-center">
-            <p className="text-3xl font-bold text-chart-3">{summary.entries}</p>
-            <p className="text-xs text-muted-foreground">Task Entries</p>
-          </CardContent>
-        </Card>
+        {[
+          { value: `${summary.totalCO2.toFixed(1)} kg`, label: "CO₂ Saved", color: "text-primary" },
+          { value: String(summary.totalPoints), label: "Points Logged", color: "text-chart-2" },
+          { value: String(summary.count), label: "Task Entries", color: "text-chart-3" },
+        ].map(({ value, label, color }) => (
+          <Card key={label} className="fun-surface">
+            <CardContent className="p-5 text-center">
+              {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /> : (
+                <>
+                  <p className={`text-3xl font-bold ${color}`}>{value}</p>
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
+      {/* Employee Table */}
       <Card className="fun-surface overflow-hidden">
         <CardHeader>
-          <CardTitle className="text-lg">Employee Report Data</CardTitle>
-          <CardDescription>Scrollable table of employee performance for the selected reporting period</CardDescription>
+          <div className="flex items-center gap-2">
+            <CardTitle className="text-lg">Employee Task Summary</CardTitle>
+            {overview?.source === "mock" && <Badge variant="secondary" className="text-xs">Demo data</Badge>}
+          </div>
+          <CardDescription>Aggregate view per employee for the selected period</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="max-h-80 overflow-auto rounded-lg border border-border/50">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="sticky top-0 bg-background">
                 <tr className="border-b border-border/60 text-left">
                   <th className="px-4 py-3 font-medium">Employee</th>
@@ -239,58 +189,35 @@ export default function WorkplaceReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {employeeReportRows.length > 0 ? (
-                  employeeReportRows.map((row) => (
-                    <tr key={row.employeeName} className="border-b border-border/40 last:border-0">
-                      <td className="px-4 py-3">{hideIdentities ? "Anonymous" : row.employeeName}</td>
-                      <td className="px-4 py-3">{row.tasksCompleted}</td>
-                      <td className="px-4 py-3">{row.totalCo2SavedKg.toFixed(1)} kg</td>
-                      <td className="px-4 py-3">{row.totalPoints}</td>
-                      <td className="px-4 py-3">{new Date(row.lastActivityDate).toLocaleDateString()}</td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                      No employee data available for this period.
-                    </td>
+                {loading ? (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></td></tr>
+                ) : byEmployee.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">No employee data for this period.</td></tr>
+                ) : byEmployee.map((row) => (
+                  <tr key={row.label} className="border-b border-border/40 last:border-0">
+                    <td className="px-4 py-3">{row.label}</td>
+                    <td className="px-4 py-3">{row.tasks}</td>
+                    <td className="px-4 py-3">{row.co2.toFixed(1)} kg</td>
+                    <td className="px-4 py-3">{row.points}</td>
+                    <td className="px-4 py-3">{row.lastDate}</td>
                   </tr>
-                )}
+                ))}
               </tbody>
             </table>
           </div>
         </CardContent>
       </Card>
 
+      {/* ESG Export */}
       <Card className="fun-surface overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-lg">ESG Export</CardTitle>
-            <CardDescription>Generate a detailed professional PDF report</CardDescription>
+            <CardTitle className="text-lg">ESG PDF Export</CardTitle>
+            <CardDescription>Detailed professional ESG report including GHG scopes, resource metrics, and employee summary</CardDescription>
           </div>
-          <Button onClick={handleDownload} className="bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button onClick={handleDownload} disabled={loading || !overview} className="bg-primary text-primary-foreground hover:bg-primary/90">
             <Download className="mr-2 h-4 w-4" />
             Download ESG PDF
-          </Button>
-        </CardHeader>
-      </Card>
-
-      <Card className="fun-surface overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-lg">Employee Sustainability PDF</CardTitle>
-            <CardDescription>Quick anonymous-ready sustainability report variant</CardDescription>
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => downloadUserSustainabilityPdf({
-              displayName: "Employee",
-              periodLabel: periodPreset,
-              entries: filteredEntries,
-            })}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Download Sustainability PDF
           </Button>
         </CardHeader>
       </Card>

@@ -1,125 +1,230 @@
 import jsPDF from "jspdf";
-import type { WorkplaceReportEntry } from "./dashboard-mock-data";
+import type { WorkplaceOverviewData } from "@/types/types";
 
-interface UserSustainabilityPdfInput {
+export interface UserSustainabilityPdfInput {
   displayName: string;
   periodLabel: string;
-  entries: WorkplaceReportEntry[];
+  entries: Array<{
+    date: string;
+    category: string;
+    task: string;
+    co2SavedKg: number;
+    points: number;
+    employeeName?: string;
+  }>;
 }
 
-interface BusinessEsgPdfInput {
+export interface BusinessEsgPdfInput {
+  companyName: string;
   periodLabel: string;
   hideEmployeeIdentities: boolean;
-  overview: {
-    totalCarbonFootprintTons: number;
-    renewableEnergyPercent: number;
-    overallEsgScore: number;
-    esgTrendPercent: number;
-    netZero: {
-      currentTons: number;
-      targetTons: number;
-      targetYear: number;
-    };
-  };
-  entries: WorkplaceReportEntry[];
+  overview: WorkplaceOverviewData;
+  entries: Array<{
+    date: string;
+    category: string;
+    task: string;
+    label: string; // anonymized or real name
+    co2SavedKg: number;
+    points: number;
+  }>;
 }
 
-function line(document: jsPDF, text: string, y: number, bold = false) {
+type Doc = jsPDF;
+
+function line(document: Doc, text: string, y: number, bold = false, size = 10) {
   document.setFont("helvetica", bold ? "bold" : "normal");
+  document.setFontSize(size);
   document.text(text, 14, y);
 }
 
+function divider(document: Doc, y: number) {
+  document.setLineWidth(0.3);
+  document.setDrawColor(180, 180, 180);
+  document.line(14, y, 196, y);
+}
+
+function addPageIfNeeded(document: Doc, y: number, threshold = 275): number {
+  if (y > threshold) {
+    document.addPage();
+    return 20;
+  }
+  return y;
+}
+
+// ─── User Sustainability Report ───────────────────────────────────────────────
+
 export function downloadUserSustainabilityPdf(input: UserSustainabilityPdfInput) {
   const document = new jsPDF();
-  let currentY = 16;
+  let y = 16;
 
-  line(document, "GreenHabits Sustainability Report", currentY, true);
-  currentY += 8;
-  line(document, `Profile: ${input.displayName}`, currentY);
-  currentY += 6;
-  line(document, `Period: ${input.periodLabel}`, currentY);
-  currentY += 10;
+  // Header
+  document.setFillColor(34, 197, 94); // green-500
+  document.rect(0, 0, 210, 26, "F");
+  document.setTextColor(255, 255, 255);
+  line(document, "GreenHabits — Personal Sustainability Report", y, true, 14);
+  document.setTextColor(0, 0, 0);
+  y += 18;
 
-  const totalCo2 = input.entries.reduce((sum, item) => sum + item.co2SavedKg, 0);
-  const totalPoints = input.entries.reduce((sum, item) => sum + item.points, 0);
+  line(document, `Profile: ${input.displayName}`, y);
+  y += 6;
+  line(document, `Reporting Period: ${input.periodLabel}`, y);
+  y += 10;
+  divider(document, y);
+  y += 8;
 
-  line(document, `Entries: ${input.entries.length}`, currentY);
-  currentY += 6;
-  line(document, `CO2 Saved: ${totalCo2.toFixed(2)} kg`, currentY);
-  currentY += 6;
-  line(document, `Points Earned: ${totalPoints}`, currentY);
-  currentY += 10;
+  // Summary metrics
+  const totalCo2 = input.entries.reduce((s, e) => s + e.co2SavedKg, 0);
+  const totalPoints = input.entries.reduce((s, e) => s + e.points, 0);
 
-  line(document, "Task Breakdown", currentY, true);
-  currentY += 8;
+  line(document, "Summary", y, true, 11);
+  y += 7;
+  line(document, `Total Completed Tasks: ${input.entries.length}`, y);
+  y += 6;
+  line(document, `Total CO₂ Saved: ${totalCo2.toFixed(2)} kg`, y);
+  y += 6;
+  line(document, `Total Points Earned: ${totalPoints}`, y);
+  y += 10;
+  divider(document, y);
+  y += 8;
 
-  input.entries.slice(0, 18).forEach((entry, index) => {
-    if (currentY > 280) {
-      document.addPage();
-      currentY = 16;
-    }
+  // Category breakdown
+  const byCategory: Record<string, { count: number; co2: number }> = {};
+  for (const entry of input.entries) {
+    if (!byCategory[entry.category]) byCategory[entry.category] = { count: 0, co2: 0 };
+    byCategory[entry.category].count += 1;
+    byCategory[entry.category].co2 += entry.co2SavedKg;
+  }
 
+  line(document, "By Category", y, true, 11);
+  y += 7;
+  for (const [cat, stats] of Object.entries(byCategory)) {
+    y = addPageIfNeeded(document, y);
+    line(document, `  ${cat.charAt(0).toUpperCase() + cat.slice(1)}: ${stats.count} tasks · ${stats.co2.toFixed(1)} kg CO₂`, y);
+    y += 6;
+  }
+  y += 4;
+  divider(document, y);
+  y += 8;
+
+  // Task list
+  line(document, "Task Breakdown", y, true, 11);
+  y += 7;
+
+  for (let i = 0; i < input.entries.length; i++) {
+    y = addPageIfNeeded(document, y);
+    const entry = input.entries[i];
     line(
       document,
-      `${index + 1}. ${entry.date} | ${entry.category} | ${entry.task} | ${entry.co2SavedKg.toFixed(1)}kg`,
-      currentY
+      `${i + 1}. ${entry.date}  |  ${entry.category}  |  ${entry.task}  |  ${entry.co2SavedKg.toFixed(1)} kg`,
+      y
     );
-    currentY += 6;
-  });
+    y += 6;
+  }
 
-  const filename = `GreenHabits_Sustainability_${input.periodLabel}.pdf`;
-  document.save(filename);
+  // Footer
+  y = addPageIfNeeded(document, y, 260);
+  y += 8;
+  divider(document, y);
+  y += 6;
+  document.setFontSize(8);
+  document.setTextColor(120, 120, 120);
+  document.text(`Generated by GreenHabits · ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`, 14, y);
+
+  document.save(`GreenHabits_Sustainability_${input.periodLabel}.pdf`);
 }
+
+// ─── Business ESG Report ──────────────────────────────────────────────────────
 
 export function downloadBusinessEsgPdf(input: BusinessEsgPdfInput) {
   const document = new jsPDF();
-  let currentY = 16;
+  let y = 16;
 
-  line(document, "GreenHabits ESG Report", currentY, true);
-  currentY += 8;
-  line(document, `Period: ${input.periodLabel}`, currentY);
-  currentY += 6;
-  line(document, `Employee identities hidden: ${input.hideEmployeeIdentities ? "Yes" : "No"}`, currentY);
-  currentY += 10;
+  // Header
+  document.setFillColor(22, 163, 74); // green-600
+  document.rect(0, 0, 210, 26, "F");
+  document.setTextColor(255, 255, 255);
+  line(document, `${input.companyName} — ESG Report`, y, true, 14);
+  document.setTextColor(0, 0, 0);
+  y += 18;
 
-  line(document, "ESG Summary", currentY, true);
-  currentY += 8;
-  line(document, `Total Carbon Footprint: ${input.overview.totalCarbonFootprintTons.toFixed(1)} tCO2e`, currentY);
-  currentY += 6;
-  line(document, `Renewable Energy: ${input.overview.renewableEnergyPercent}%`, currentY);
-  currentY += 6;
-  line(document, `Overall ESG Score: ${input.overview.overallEsgScore}/100`, currentY);
-  currentY += 6;
-  line(document, `ESG Trend: +${input.overview.esgTrendPercent}%`, currentY);
-  currentY += 6;
-  line(
-    document,
-    `Net-Zero: ${input.overview.netZero.currentTons.toFixed(1)} -> ${input.overview.netZero.targetTons.toFixed(1)} tCO2e by ${input.overview.netZero.targetYear}`,
-    currentY
-  );
-  currentY += 10;
+  line(document, `Reporting Period: ${input.periodLabel}`, y);
+  y += 6;
+  line(document, `Employee identities hidden: ${input.hideEmployeeIdentities ? "Yes (default)" : "No"}`, y);
+  y += 10;
+  divider(document, y);
+  y += 8;
 
-  line(document, "Employee Task Completion Summary", currentY, true);
-  currentY += 8;
+  // ESG Overview
+  line(document, "ESG Overview", y, true, 12);
+  y += 8;
+  const ov = input.overview;
+  line(document, `Total Carbon Footprint: ${ov.totalCarbonFootprintTons.toFixed(1)} tCO₂e`, y); y += 6;
+  line(document, `Overall ESG Score: ${ov.overallEsgScore}/100  (${ov.esgTrendPercent > 0 ? "+" : ""}${ov.esgTrendPercent}% YoY)`, y); y += 6;
+  line(document, `Renewable Energy Share: ${ov.renewableEnergyPercent}%  |  Fossil: ${ov.energy.fossilPercent}%`, y); y += 6;
+  line(document, `Net-Zero Target: ${ov.netZero.currentTons.toFixed(1)} → ${ov.netZero.targetTons} tCO₂e by ${ov.netZero.targetYear}`, y); y += 8;
 
-  input.entries.slice(0, 22).forEach((entry, index) => {
-    if (currentY > 280) {
-      document.addPage();
-      currentY = 16;
+  divider(document, y); y += 8;
+
+  // Resource Metrics
+  line(document, "Resource Metrics", y, true, 12); y += 8;
+  line(document, `Energy: ${ov.energy.totalKwh.toLocaleString()} kWh (${ov.energy.efficiencyInitiatives} efficiency initiatives)`, y); y += 6;
+  line(document, `Waste: ${ov.waste.totalWasteTons} t total · ${ov.waste.recyclingRatePercent}% recycled · ${ov.waste.hazardousWasteTons} t hazardous`, y); y += 6;
+  line(document, `Water: ${ov.water.consumedM3.toLocaleString()} m³ consumed · ${ov.water.recycledM3.toLocaleString()} m³ recycled`, y); y += 6;
+  line(document, `Biodiversity: ${ov.biodiversity.landUseHectares} ha land use · Impact: ${ov.biodiversity.ecosystemImpact}`, y); y += 8;
+
+  divider(document, y); y += 8;
+
+  // GHG Scope summary
+  line(document, "GHG Emissions — Scope Summary (most recent period)", y, true, 12); y += 8;
+  if (ov.scopeEmissions.length > 0) {
+    const latest = ov.scopeEmissions[ov.scopeEmissions.length - 1];
+    line(document, `Scope 1 (direct): ${latest.scope1} tCO₂e`, y); y += 6;
+    line(document, `Scope 2 (purchased energy): ${latest.scope2} tCO₂e`, y); y += 6;
+    line(document, `Scope 3 (supply chain): ${latest.scope3} tCO₂e`, y); y += 6;
+  }
+  y += 4;
+
+  divider(document, y); y += 8;
+
+  // Key Alerts
+  if (ov.alerts.length > 0) {
+    line(document, "Key Alerts", y, true, 12); y += 8;
+    for (const alert of ov.alerts.slice(0, 5)) {
+      y = addPageIfNeeded(document, y);
+      line(document, `[${alert.severity.toUpperCase()}] ${alert.message}`, y); y += 6;
     }
+    y += 4;
+    divider(document, y); y += 8;
+  }
 
-    const employeeLabel = input.hideEmployeeIdentities
-      ? `Employee ${String(index + 1).padStart(3, "0")}`
-      : entry.employeeName;
+  // Employee Task Summary
+  line(document, "Employee Task Completion Summary", y, true, 12); y += 8;
 
+  const totalCO2 = input.entries.reduce((s, e) => s + e.co2SavedKg, 0);
+  const totalTasks = input.entries.length;
+  line(document, `Total tasks completed: ${totalTasks}  |  Total CO₂: ${totalCO2.toFixed(1)} kg`, y); y += 8;
+
+  for (let i = 0; i < input.entries.length; i++) {
+    y = addPageIfNeeded(document, y);
+    const e = input.entries[i];
     line(
       document,
-      `${index + 1}. ${entry.date} | ${entry.category} | ${employeeLabel} | ${entry.co2SavedKg.toFixed(1)}kg | ${entry.points}pts`,
-      currentY
+      `${i + 1}. ${e.date}  |  ${e.category}  |  ${e.label}  |  ${e.co2SavedKg.toFixed(1)} kg  |  ${e.points} pts`,
+      y
     );
-    currentY += 6;
-  });
+    y += 6;
+  }
 
-  const filename = `GreenHabits_ESG_${input.periodLabel}.pdf`;
-  document.save(filename);
+  // Footer
+  y = addPageIfNeeded(document, y, 260);
+  y += 8;
+  divider(document, y); y += 6;
+  document.setFontSize(8);
+  document.setTextColor(120, 120, 120);
+  document.text(
+    `Confidential · Generated by GreenHabits · ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`,
+    14, y
+  );
+
+  document.save(`GreenHabits_ESG_${input.periodLabel.replace(/\s/g, "_")}.pdf`);
 }

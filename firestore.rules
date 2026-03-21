@@ -1,10 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Auth helper
+
+    // ─── Auth helpers ─────────────────────────────────────────────
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
     }
 
     function currentUserDoc() {
@@ -18,77 +22,146 @@ service cloud.firestore {
     function isB2CUser() {
       return currentUserRole() == 'user' || !("role" in currentUserDoc().data);
     }
-    
-    // Check if user is a business admin (reads their profile)
+
+    // ─── Business helpers ─────────────────────────────────────────
+    function businessDoc(businessId) {
+      return get(/databases/$(database)/documents/businesses/$(businessId));
+    }
+
+    function isOwnerOrAdmin(businessId) {
+      let biz = businessDoc(businessId).data;
+      return biz.ownerId == uid() || biz.adminId == uid();
+    }
+
+    function isBusinessMember(businessId) {
+      return exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(uid()));
+    }
+
+    function isEmployeeOfBusiness(businessId) {
+      let memberDoc = get(/databases/$(database)/documents/businesses/$(businessId)/members/$(uid()));
+      return memberDoc.data.status == 'active';
+    }
+
+    // Legacy helper kept for backward compat
     function isBusinessAdmin() {
       return currentUserRole() == 'business';
     }
 
-    // User profiles
+    // ─── Users ────────────────────────────────────────────────────
     match /users/{userId} {
-      allow read: if isAuthenticated(); // Needed for friend lists and enterprise dashboards
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated() && request.auth.uid == userId;
-      // Protect gamification fields from web manipulation. Admins or users can update.
       allow update: if isAuthenticated() && request.auth.uid == userId;
-      
-      // Task completions (Subcollection)
+
+      // Task completions — own user OR a business admin that is their employer
       match /taskCompletions/{completionId} {
-        // Only the user themselves OR a business admin can read completions
-        allow read: if isAuthenticated() && (request.auth.uid == userId || isBusinessAdmin());
+        allow read: if isAuthenticated() && (
+          request.auth.uid == userId || isBusinessAdmin()
+        );
         allow write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // Friends (B2C social)
+      // Personal goals — own user only
+      match /goals/{goalId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      }
+
+      // B2C social features
       match /friends/{friendId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
       }
-
-      // Friend requests sent (B2C social)
       match /friendRequestsSent/{recipientId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
       }
-
-      // Friend requests received (B2C social)
       match /friendRequestsReceived/{senderId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
       }
     }
 
-    // Businesses collection
+    // ─── Businesses ───────────────────────────────────────────────
     match /businesses/{businessId} {
       allow read: if isAuthenticated();
-      
-      // Creating a business requires business role
       allow create: if isAuthenticated() && (
-        request.resource.data.adminId == request.auth.uid ||
-        request.resource.data.ownerId == request.auth.uid
+        request.resource.data.adminId == uid() ||
+        request.resource.data.ownerId == uid()
       );
-      // Updating a business requires being the admin of that business
       allow update: if isAuthenticated() && (
-        resource.data.adminId == request.auth.uid ||
-        resource.data.ownerId == request.auth.uid
+        resource.data.adminId == uid() ||
+        resource.data.ownerId == uid()
       );
-      
-      // Business Employees (Subcollection)
+
+      // Members subcollection — readable by member themselves + owner/admin
+      match /members/{memberId} {
+        allow read: if isAuthenticated() && (
+          uid() == memberId || isOwnerOrAdmin(businessId)
+        );
+        // Writes only from owner/admin (invite acceptance done via API route)
+        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // ESG Metrics — read: any member; write: owner/admin only
+      match /esgMetrics/{periodId} {
+        allow read: if isAuthenticated() && (
+          isOwnerOrAdmin(businessId) || isBusinessMember(businessId)
+        );
+        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // Resource Metrics — same policy as esgMetrics
+      match /resourceMetrics/{periodId} {
+        allow read: if isAuthenticated() && (
+          isOwnerOrAdmin(businessId) || isBusinessMember(businessId)
+        );
+        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // Targets — read: any member; write: owner/admin
+      match /targets/{targetId} {
+        allow read: if isAuthenticated() && (
+          isOwnerOrAdmin(businessId) || isBusinessMember(businessId)
+        );
+        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // Alerts — read: any member; write: owner/admin
+      match /alerts/{alertId} {
+        allow read: if isAuthenticated() && (
+          isOwnerOrAdmin(businessId) || isBusinessMember(businessId)
+        );
+        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // Workplace Goals — read: any member; write: owner/admin
+      match /workplaceGoals/{goalId} {
+        allow read: if isAuthenticated() && (
+          isOwnerOrAdmin(businessId) || isBusinessMember(businessId)
+        );
+        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // Invites — owner/admin only; no member reads (tokens are sensitive)
+      match /invites/{inviteId} {
+        allow read, write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+      }
+
+      // Legacy employees subcollection (mobile app uses this — keep unchanged)
       match /employees/{employeeId} {
-        // Admins can manage their employees, users can read their own links
         allow read, write: if isAuthenticated() && (
-          request.auth.uid == employeeId ||
-          get(/databases/$(database)/documents/businesses/$(businessId)).data.adminId == request.auth.uid ||
-          get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid ||
+          uid() == employeeId ||
+          get(/databases/$(database)/documents/businesses/$(businessId)).data.adminId == uid() ||
+          get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == uid() ||
           isBusinessAdmin()
         );
       }
     }
-    
-    // Tasks collection
+
+    // ─── Tasks (read-only catalog) ────────────────────────────────
     match /tasks/{taskId} {
       allow read: if isAuthenticated();
-      // Writing tasks is restricted to Google Cloud console / backend
-      allow write: if false; 
+      allow write: if false;
     }
 
-    // B2C mobile content collections
+    // ─── B2C content ──────────────────────────────────────────────
     match /rewards/{rewardId} {
       allow read: if isAuthenticated();
       allow write: if false;

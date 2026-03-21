@@ -11,7 +11,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import type { UserProfile, UserRole } from "@/types/types";
+import type { UserProfile, UserRole, UserGoal } from "@/types/types";
 
 interface CreateUserData {
   email: string;
@@ -207,3 +207,68 @@ export const userService = {
     return { completions, totalCO2, totalPoints };
   },
 };
+
+// ─── User Goals ───────────────────────────────────────────────────────────────
+// users/{uid}/goals/{goalId}
+
+export const userGoalService = {
+  async getUserGoals(uid: string): Promise<UserGoal[]> {
+    const goalsRef = collection(db, "users", uid, "goals");
+    const snapshot = await getDocs(goalsRef);
+    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as UserGoal));
+  },
+
+  async createUserGoal(
+    uid: string,
+    goal: Omit<UserGoal, "id" | "createdAt" | "updatedAt">
+  ): Promise<string> {
+    const goalRef = doc(collection(db, "users", uid, "goals"));
+    await setDoc(goalRef, {
+      ...goal,
+      progress: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return goalRef.id;
+  },
+
+  async updateUserGoal(
+    uid: string,
+    goalId: string,
+    updates: Partial<Omit<UserGoal, "id" | "createdAt">>
+  ): Promise<void> {
+    const goalRef = doc(db, "users", uid, "goals", goalId);
+    await updateDoc(goalRef, { ...updates, updatedAt: serverTimestamp() });
+  },
+
+  async deleteUserGoal(uid: string, goalId: string): Promise<void> {
+    const goalRef = doc(db, "users", uid, "goals", goalId);
+    const { deleteDoc } = await import("firebase/firestore");
+    await deleteDoc(goalRef);
+  },
+
+  /**
+   * Sync goal progress — recomputes completions in the goal's period window
+   * and updates the progress field.
+   */
+  async syncGoalProgress(uid: string, goalId: string): Promise<void> {
+    const goalRef = doc(db, "users", uid, "goals", goalId);
+    const goalSnap = await getDoc(goalRef);
+    if (!goalSnap.exists()) return;
+
+    const goal = goalSnap.data() as UserGoal;
+    const completionsRef = collection(db, "users", uid, "taskCompletions");
+    const { where, query: fsQuery } = await import("firebase/firestore");
+    const q = fsQuery(
+      completionsRef,
+      where("date", ">=", goal.periodStart),
+      where("date", "<=", goal.periodEnd),
+      ...(goal.category !== undefined
+        ? [where("category", "==", goal.category)]
+        : [])
+    );
+    const snap = await getDocs(q);
+    await updateDoc(goalRef, { progress: snap.size, updatedAt: serverTimestamp() });
+  },
+};
+

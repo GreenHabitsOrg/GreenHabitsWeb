@@ -62,7 +62,7 @@ describe('Business Service', () => {
       ];
       (collection as jest.Mock).mockReturnValue('mock-collection-ref');
       (query as jest.Mock).mockReturnValue('mock-query');
-      (getDocs as jest.Mock).mockResolvedValue({ docs: mockDocs });
+      (getDocs as jest.Mock).mockResolvedValue({ docs: mockDocs, forEach: (cb: any) => mockDocs.forEach(cb) });
 
       const employees = await businessService.getBusinessEmployees('biz123');
 
