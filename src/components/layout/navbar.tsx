@@ -2,18 +2,30 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Leaf, Menu, X } from "lucide-react";
+import { Leaf, Menu, X, LogIn, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/context/auth-context";
+import { logout } from "@/lib/services/auth-service";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/download", label: "Download" },
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, userProfile } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
@@ -34,6 +46,53 @@ export function Navbar() {
             </Link>
           ))}
         </nav>
+
+        {/* Auth section - desktop */}
+        <div className="hidden md:flex md:items-center md:gap-3">
+          {user ? (
+            <div className="flex items-center gap-3">
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition-colors hover:bg-green-100"
+              >
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
+                  {(
+                    userProfile?.displayName?.[0] ||
+                    user.email?.[0] ||
+                    "U"
+                  ).toUpperCase()}
+                </div>
+                <span className="max-w-[100px] truncate">
+                  {userProfile?.displayName || user.email?.split("@")[0]}
+                </span>
+              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Logout
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/login">
+                  <LogIn className="mr-1.5 h-4 w-4" />
+                  Login
+                </Link>
+              </Button>
+              <Button
+                size="sm"
+                asChild
+                className="bg-green-600 text-white hover:bg-green-700"
+              >
+                <Link href="/register">Sign Up</Link>
+              </Button>
+            </div>
+          )}
+        </div>
 
         <div className="md:hidden">
           <Button
@@ -64,6 +123,49 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+
+            {/* Auth section - mobile */}
+            <div className="mt-2 border-t pt-2">
+              {user ? (
+                <>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-green-700"
+                  >
+                    <User className="h-4 w-4" />
+                    {userProfile?.displayName || user.email?.split("@")[0]}
+                  </Link>
+                  <button
+                    onClick={() => {
+                      handleLogout();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-accent"
+                  >
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-primary"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    Login
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="mt-1 block rounded-md bg-green-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-green-700"
+                  >
+                    Sign Up
+                  </Link>
+                </>
+              )}
+            </div>
           </nav>
         </div>
       )}
