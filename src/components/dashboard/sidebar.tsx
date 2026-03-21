@@ -39,7 +39,7 @@ export function DashboardSidebar() {
     <>
       {/* Desktop sidebar */}
       <aside
-        className={`hidden border-r border-[#255938]/30 bg-background/40 backdrop-blur-2xl transition-all duration-300 lg:flex lg:flex-col ${
+        className={`hidden border-r border-border/30 bg-transparent backdrop-blur-2xl transition-all duration-300 lg:flex lg:flex-col ${
           collapsed ? "lg:w-20" : "lg:w-64"
         }`}
       >
@@ -101,7 +101,7 @@ export function DashboardSidebar() {
       </aside>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed bottom-0 left-0 z-50 flex w-full border-t border-[#255938]/30 bg-background/70 backdrop-blur-xl lg:hidden pb-safe">
+      <nav className="fixed bottom-0 left-0 z-50 flex w-full border-t border-border/30 bg-transparent backdrop-blur-xl lg:hidden pb-safe">
         {sidebarLinks.map((link) => {
           const isActive =
             pathname === link.href ||

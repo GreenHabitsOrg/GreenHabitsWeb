@@ -30,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased select-none`}
       >
         <Providers>
           <div className="relative flex min-h-screen flex-col">
@@ -45,8 +45,10 @@ export default function RootLayout({
               <div className="sparkles" />
             </div>
             <Navbar />
-            <main className="main-background relative z-10 flex-grow">{children}</main>
-            <Footer />
+            <div className="main-background relative z-10 flex-grow">
+              <main className="relative z-10">{children}</main>
+              <Footer />
+            </div>
           </div>
           <Toaster />
         </Providers>

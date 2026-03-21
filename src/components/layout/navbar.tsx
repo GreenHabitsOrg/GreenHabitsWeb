@@ -29,9 +29,9 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/55 py-3 backdrop-blur-xl">
+    <header className="z-50 w-full bg-background/55 py-3 backdrop-blur-xl">
       <div className="section-wrap">
-        <div className="mx-auto flex h-16 items-center justify-between rounded-3xl border border-[#255938]/70 bg-[#255938]/95 px-4 shadow-[0_18px_36px_rgba(37,89,56,0.26)] sm:px-6">
+        <div className="mx-auto flex h-16 items-center justify-between rounded-3xl border border-[#255938]/70 bg-[#255938] px-4 shadow-[0_18px_36px_rgba(37,89,56,0.26)] sm:px-6">
           <Link href="/" className="flex items-center">
             <Image
               src="/logogh.png"

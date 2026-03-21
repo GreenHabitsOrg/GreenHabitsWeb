@@ -131,7 +131,7 @@ export default function DashboardPage() {
           subtitle="Report status"
           value={`${userProfile?.stats?.categoryStats?.transport?.completed || 0}`}
           icon={<Bus className="h-4 w-4 text-white" />}
-          gradient="rose"
+          gradient="teal"
         />
       </div>
 
@@ -179,7 +179,7 @@ export default function DashboardPage() {
             value={metrics?.activeEmployees || 0}
             subtitle={`${metrics?.totalHabitsCompleted || 0} habits this month`}
             icon={<Users className="h-6 w-6" />}
-            variant="rose"
+            variant="teal"
           />
         ) : (
           <StatCard
@@ -255,14 +255,14 @@ export default function DashboardPage() {
                   water: "bg-chart-2",
                   energy: "bg-chart-3",
                   waste: "bg-primary",
-                  transport: "bg-chart-4",
+                  transport: "bg-chart-5",
                 };
 
                 const iconMap: Record<string, React.ReactNode> = {
                   water: <Droplets className="h-4 w-4 text-chart-2" />,
                   energy: <Zap className="h-4 w-4 text-chart-3" />,
                   waste: <Recycle className="h-4 w-4 text-primary" />,
-                  transport: <Bus className="h-4 w-4 text-chart-4" />,
+                  transport: <Bus className="h-4 w-4 text-chart-5" />,
                 };
 
                 return (

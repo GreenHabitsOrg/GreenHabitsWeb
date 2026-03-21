@@ -14,7 +14,7 @@ interface StatCardProps {
   icon: ReactNode;
   trend?: number;
   trendLabel?: string;
-  variant?: "default" | "green" | "blue" | "amber" | "rose";
+  variant?: "default" | "green" | "blue" | "amber" | "rose" | "teal";
 }
 
 const variantStyles = {
@@ -37,6 +37,10 @@ const variantStyles = {
   rose: {
     iconBg: "bg-chart-4/15",
     iconColor: "text-chart-4",
+  },
+  teal: {
+    iconBg: "bg-chart-5/15",
+    iconColor: "text-chart-5",
   },
 };
 
@@ -105,6 +109,8 @@ export function StatCard({
                 ? "from-chart-3/50 to-chart-3"
                 : variant === "rose"
                   ? "from-chart-4/50 to-chart-4"
+                  : variant === "teal"
+                    ? "from-chart-5/50 to-chart-5"
                   : "from-muted to-muted-foreground/30"
         }`}
       />
