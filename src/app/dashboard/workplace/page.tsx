@@ -4,13 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
 import { getWorkplaceOverview } from "@/lib/services/aggregation-service";
+import { createInvite } from "@/lib/services/invite-service";
+import { db } from "@/lib/firebase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgressRing } from "@/components/dashboard/progress-ring";
 import { Scope3EmissionsChart } from "@/components/dashboard/scope3-emissions-chart";
 import type { WorkplaceOverviewData } from "@/types/types";
+import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import {
   CloudOff,
   Leaf,
@@ -21,14 +25,56 @@ import {
   Loader2,
 } from "lucide-react";
 
+const EMPTY_BUSINESS_OVERVIEW: WorkplaceOverviewData = {
+  totalCarbonFootprintTons: 0,
+  renewableEnergyPercent: 0,
+  overallEsgScore: 0,
+  esgTrendPercent: 0,
+  energy: {
+    totalKwh: 0,
+    renewablePercent: 0,
+    fossilPercent: 0,
+    efficiencyInitiatives: 0,
+  },
+  waste: {
+    totalWasteTons: 0,
+    recyclingRatePercent: 0,
+    hazardousWasteTons: 0,
+  },
+  water: {
+    consumedM3: 0,
+    recycledM3: 0,
+    stressedAreaImpact: "N/A",
+  },
+  biodiversity: {
+    landUseHectares: 0,
+    ecosystemImpact: "N/A",
+  },
+  netZero: {
+    currentTons: 0,
+    targetTons: 0,
+    targetYear: new Date().getFullYear(),
+  },
+  alerts: [],
+  scopeEmissions: [],
+  source: "firestore",
+};
+
 export default function WorkplaceOverviewPage() {
-  const { userProfile } = useAuth();
+  const { user, userProfile, role } = useAuth();
   const [overview, setOverview] = useState<WorkplaceOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [inviteUsername, setInviteUsername] = useState("");
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteError, setInviteError] = useState("");
+  const [inviteSuccess, setInviteSuccess] = useState("");
 
   useEffect(() => {
     async function load() {
       if (!userProfile?.businessId) {
+        if (role === "business") {
+          setOverview(EMPTY_BUSINESS_OVERVIEW);
+        }
         setLoading(false);
         return;
       }
@@ -37,12 +83,15 @@ export default function WorkplaceOverviewPage() {
         setOverview(data);
       } catch (err) {
         console.error("Failed to load workplace overview:", err);
+        if (role === "business") {
+          setOverview(EMPTY_BUSINESS_OVERVIEW);
+        }
       } finally {
         setLoading(false);
       }
     }
     load();
-  }, [userProfile?.businessId]);
+  }, [userProfile?.businessId, role]);
 
   if (loading) {
     return (
@@ -80,6 +129,62 @@ export default function WorkplaceOverviewPage() {
       100
     )
   );
+
+  const handleSendInvite = async () => {
+    const username = inviteUsername.trim();
+    setInviteError("");
+    setInviteSuccess("");
+
+    if (!username) {
+      setInviteError("Enter a username to send an invite.");
+      return;
+    }
+
+    if (!userProfile?.businessId || !user?.uid) {
+      setInviteError("Business context is missing. Please refresh and try again.");
+      return;
+    }
+
+    setInviteLoading(true);
+    try {
+      const usersRef = collection(db, "users");
+      const userQuery = query(
+        usersRef,
+        where("displayName", "==", username),
+        limit(1)
+      );
+      const userSnap = await getDocs(userQuery);
+
+      if (userSnap.empty) {
+        setInviteError(`User \"${username}\" was not found.`);
+        return;
+      }
+
+      const targetUserData = userSnap.docs[0].data() as {
+        email?: string;
+        businessId?: string | null;
+      };
+
+      if (!targetUserData.email) {
+        setInviteError("Selected user does not have a valid email for invite delivery.");
+        return;
+      }
+
+      if (targetUserData.businessId === userProfile.businessId) {
+        setInviteError("This user is already linked to your workplace.");
+        return;
+      }
+
+      await createInvite(userProfile.businessId, targetUserData.email, "employee", user.uid);
+      setInviteSuccess(`Invite sent to ${username}.`);
+      setInviteUsername("");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to send invite.";
+      setInviteError(message);
+    } finally {
+      setInviteLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -168,42 +273,6 @@ export default function WorkplaceOverviewPage() {
         </Card>
       </div>
 
-      {/* Resource Metrics */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Energy Consumption</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Total energy: {overview.energy.totalKwh.toLocaleString()} kWh</p>
-            <p>Renewable: {overview.energy.renewablePercent}%</p>
-            <p>Efficiency initiatives: {overview.energy.efficiencyInitiatives}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Waste Management</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Total waste: {overview.waste.totalWasteTons} tons</p>
-            <p>Recycling rate: {overview.waste.recyclingRatePercent}%</p>
-            <p>Hazardous waste: {overview.waste.hazardousWasteTons} tons</p>
-          </CardContent>
-        </Card>
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Water & Biodiversity</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Water consumed: {overview.water.consumedM3.toLocaleString()} m³</p>
-            <p>Water recycled: {overview.water.recycledM3.toLocaleString()} m³</p>
-            <p>Ecosystem impact: {overview.biodiversity.ecosystemImpact}</p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Net-Zero Tracker + Alerts */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="fun-surface overflow-hidden lg:col-span-2">
@@ -251,6 +320,37 @@ export default function WorkplaceOverviewPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="fun-surface overflow-hidden">
+        <CardHeader>
+          <CardTitle className="text-lg">Invite Employee</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Send an invite to an employee account using their username.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Input
+              placeholder="Enter username"
+              value={inviteUsername}
+              onChange={(e) => setInviteUsername(e.target.value)}
+            />
+            <Button
+              onClick={handleSendInvite}
+              disabled={inviteLoading || !inviteUsername.trim()}
+              className="sm:w-auto"
+            >
+              {inviteLoading ? "Sending..." : "Send Invite"}
+            </Button>
+          </div>
+          {inviteError && (
+            <p className="text-sm text-destructive">{inviteError}</p>
+          )}
+          {inviteSuccess && (
+            <p className="text-sm text-primary">{inviteSuccess}</p>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

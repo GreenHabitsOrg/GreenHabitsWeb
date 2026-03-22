@@ -35,6 +35,27 @@ export async function getWorkplaceOverview(
   period?: string
 ): Promise<WorkplaceOverviewData> {
   try {
+    // If the business has no members/employees yet, return an explicit empty overview.
+    // This keeps workplace dashboards visible for business profiles while showing empty data.
+    const membersRef = collection(db, "businesses", businessId, "members");
+    const membersSnap = await getDocs(membersRef);
+
+    let hasActiveMembers = false;
+    if (!membersSnap.empty) {
+      hasActiveMembers = membersSnap.docs.some((d) => d.data().status === "active");
+    }
+
+    let hasLegacyEmployees = false;
+    if (!hasActiveMembers) {
+      const legacyEmployeesRef = collection(db, "businesses", businessId, "employees");
+      const legacyEmployeesSnap = await getDocs(legacyEmployeesRef);
+      hasLegacyEmployees = !legacyEmployeesSnap.empty;
+    }
+
+    if (!hasActiveMembers && !hasLegacyEmployees) {
+      return buildEmptyOverview();
+    }
+
     // Attempt to read the latest ESG metrics period
     const esgRef = collection(db, "businesses", businessId, "esgMetrics");
     const esgQuery = query(esgRef, orderBy("updatedAt", "desc"), limit(1));
@@ -117,6 +138,43 @@ function buildMockOverview(): WorkplaceOverviewData {
     alerts: buildMockAlerts(),
     scopeEmissions: scopeEmissionsMock,
     source: "mock",
+  };
+}
+
+function buildEmptyOverview(): WorkplaceOverviewData {
+  return {
+    totalCarbonFootprintTons: 0,
+    renewableEnergyPercent: 0,
+    overallEsgScore: 0,
+    esgTrendPercent: 0,
+    energy: {
+      totalKwh: 0,
+      renewablePercent: 0,
+      fossilPercent: 0,
+      efficiencyInitiatives: 0,
+    },
+    waste: {
+      totalWasteTons: 0,
+      recyclingRatePercent: 0,
+      hazardousWasteTons: 0,
+    },
+    water: {
+      consumedM3: 0,
+      recycledM3: 0,
+      stressedAreaImpact: "N/A",
+    },
+    biodiversity: {
+      landUseHectares: 0,
+      ecosystemImpact: "N/A",
+    },
+    netZero: {
+      currentTons: 0,
+      targetTons: 0,
+      targetYear: new Date().getFullYear(),
+    },
+    alerts: [],
+    scopeEmissions: [],
+    source: "firestore",
   };
 }
 
