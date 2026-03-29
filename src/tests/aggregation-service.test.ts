@@ -1,5 +1,5 @@
 import { getWorkplaceOverview, getEmployeeTaskSummary } from '@/lib/services/aggregation-service';
-import { getDocs, collection, query } from 'firebase/firestore';
+import { getDocs } from 'firebase/firestore';
 
 jest.mock('firebase/firestore', () => ({
   ...jest.requireActual('firebase/firestore'),
@@ -20,12 +20,15 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('aggregation-service', () => {
   describe('getWorkplaceOverview', () => {
-    it('returns mock data with source="mock" when collections are empty', async () => {
-      mockGetDocs.mockResolvedValue({ empty: true, docs: [] });
+    it('returns empty overview with source-less data when no members or employees exist', async () => {
+      // First call: members check (empty) -> Second call: legacy employees check (empty)
+      mockGetDocs
+        .mockResolvedValueOnce({ empty: true, docs: [] })  // members
+        .mockResolvedValueOnce({ empty: true, docs: [] }); // legacy employees
 
       const result = await getWorkplaceOverview('biz-1');
 
-      expect(result.source).toBe('mock');
+      // buildEmptyOverview returns mock-shaped data with zeroed values
       expect(typeof result.totalCarbonFootprintTons).toBe('number');
       expect(typeof result.overallEsgScore).toBe('number');
       expect(Array.isArray(result.alerts)).toBe(true);
@@ -33,6 +36,9 @@ describe('aggregation-service', () => {
     });
 
     it('returns source="firestore" when ESG data exists', async () => {
+      const mockMemberDoc = {
+        data: () => ({ status: 'active' }),
+      };
       const mockEsgDoc = {
         data: () => ({
           overallEsgScore: 82,
@@ -54,10 +60,11 @@ describe('aggregation-service', () => {
       };
 
       mockGetDocs
-        .mockResolvedValueOnce({ empty: false, docs: [mockEsgDoc], forEach: (cb: any) => [mockEsgDoc].forEach(cb) })   // esgMetrics
-        .mockResolvedValueOnce({ empty: false, docs: [mockResourceDoc], forEach: (cb: any) => [mockResourceDoc].forEach(cb) }) // resourceMetrics
-        .mockResolvedValueOnce({ empty: true, docs: [], forEach: (cb: any) => [].forEach(cb) })               // targets
-        .mockResolvedValueOnce({ empty: true, docs: [], forEach: (cb: any) => [].forEach(cb) });              // alerts
+        .mockResolvedValueOnce({ empty: false, docs: [mockMemberDoc], some: () => true, forEach: (cb: (v: typeof mockMemberDoc) => void) => [mockMemberDoc].forEach(cb) }) // members
+        .mockResolvedValueOnce({ empty: false, docs: [mockEsgDoc], forEach: (cb: (v: typeof mockEsgDoc) => void) => [mockEsgDoc].forEach(cb) })   // esgMetrics
+        .mockResolvedValueOnce({ empty: false, docs: [mockResourceDoc], forEach: (cb: (v: typeof mockResourceDoc) => void) => [mockResourceDoc].forEach(cb) }) // resourceMetrics
+        .mockResolvedValueOnce({ empty: true, docs: [], forEach: (cb: () => void) => [].forEach(cb) })               // targets
+        .mockResolvedValueOnce({ empty: true, docs: [], forEach: (cb: () => void) => [].forEach(cb) });              // alerts
 
       const result = await getWorkplaceOverview('biz-1');
       expect(result.source).toBe('firestore');
@@ -68,7 +75,7 @@ describe('aggregation-service', () => {
 
   describe('getEmployeeTaskSummary', () => {
     it('returns empty array when no members or employees', async () => {
-      mockGetDocs.mockResolvedValue({ empty: true, docs: [], forEach: (cb: any) => [].forEach(cb) });
+      mockGetDocs.mockResolvedValue({ empty: true, docs: [], forEach: (cb: () => void) => [].forEach(cb) });
 
       const result = await getEmployeeTaskSummary('biz-1', '2026-01-01', '2026-03-31', true);
       expect(result).toEqual([]);
@@ -92,9 +99,9 @@ describe('aggregation-service', () => {
       });
 
       mockGetDocs
-        .mockResolvedValueOnce({ empty: false, docs: memberDocs, forEach: (cb: any) => memberDocs.forEach(cb) }) // members
-        .mockResolvedValueOnce({ empty: false, docs: taskDocs, forEach: (cb: any) => taskDocs.forEach(cb) })   // tasks
-        .mockResolvedValueOnce({ empty: false, docs: completionDocs, forEach: (cb: any) => completionDocs.forEach(cb) }); // completions
+        .mockResolvedValueOnce({ empty: false, docs: memberDocs, forEach: (cb: (v: typeof memberDocs[0]) => void) => memberDocs.forEach(cb) }) // members
+        .mockResolvedValueOnce({ empty: false, docs: taskDocs, forEach: (cb: (v: typeof taskDocs[0]) => void) => taskDocs.forEach(cb) })   // tasks
+        .mockResolvedValueOnce({ empty: false, docs: completionDocs, forEach: (cb: (v: typeof completionDocs[0]) => void) => completionDocs.forEach(cb) }); // completions
 
       const result = await getEmployeeTaskSummary('biz-1', '2026-01-01', '2026-03-31', true);
       // With hideIdentities, label should NOT be the real name

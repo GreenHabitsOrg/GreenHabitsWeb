@@ -1,65 +1,69 @@
 # GreenHabits Web
 
-The marketing and landing site for **GreenHabits** — an app that gamifies sustainable living by rewarding users for building and tracking eco-friendly habits.
+The primary marketing, landing, and dashboard platform for **GreenHabits** — an application that gamifies sustainable living by rewarding individuals and businesses for building eco-friendly habits.
 
 ## Features
 
-- **Hero landing page** with feature highlights and community stats
-- **Download page** with iOS/Android links and system requirements
-- **FAQ page** with accordion-style answers across multiple topics
-- **Contact form** with server-side validation and rate limiting
-- **Privacy Policy** and **Terms of Service** pages
-- Dark mode support via `next-themes`
-- Security headers configured for all routes
+- **Dynamic Landing Page**: Showcases core functionalities and a dynamic visual screenshot gallery.
+- **Glassmorphic UI**: High-end theme powered by Tailwind CSS v4 and `next-themes` (Dark/Light modes).
+- **Authentication**: Complete Firebase Authentication integration with token verification middleware.
+- **Workplace Dashboard**: A dedicated dashboard area for businesses to track ESG scores, Scope 1-3 emissions, and employee habit contributions.
+- **Secure Runtime Config**: A bespoke architecture strategy to securely pass Firebase environment variables via runtime memory injection. This ensures no API keys are baked into static Next.js Javascript files at build-time.
+- **Comprehensive Testing**: Full Jest unit-test suite with strictly typed mocks and a 100% clean ESLint profile.
 
 ## Tech Stack
 
 | Category | Technology |
 |---|---|
-| Framework | Next.js (App Router) |
+| Framework | Next.js 15 (App Router) |
 | Language | TypeScript |
-| Styling | Tailwind CSS v4 |
+| Backend | Firebase (Auth, Firestore) |
+| Styling | Vanilla CSS modules + Tailwind CSS v4 |
 | UI Components | shadcn/ui + Radix UI |
 | Icons | Lucide React |
-| Forms | React Hook Form + Zod |
-| Notifications | Sonner |
+| Validation | React Hook Form + Zod |
+| Testing | Jest Configured |
 
 ## Project Structure
 
-```
-src/
-├── app/
-│   ├── page.tsx              # Home / landing page
-│   ├── layout.tsx            # Root layout (Navbar + Footer)
-│   ├── contact/page.tsx      # Contact page
-│   ├── download/page.tsx     # App download page
-│   ├── faq/page.tsx          # FAQ page
-│   ├── privacy/page.tsx      # Privacy Policy
-│   ├── terms/page.tsx        # Terms of Service
-│   └── api/contact/route.ts  # Contact form API endpoint
-├── components/
-│   ├── layout/               # Navbar and Footer
-│   ├── contact/              # Contact form component
-│   └── ui/                   # shadcn/ui components
-└── lib/
-    ├── utils.ts              # Utility helpers
-    └── validators/           # Zod validation schemas
+```text
+├── public/                 # Static assets, branding, and gallery screenshots
+├── src/
+│   ├── app/                # Next.js App Router (Pages, Layouts, API routes)
+│   │   ├── api/            # Server components and Next.js endpoints
+│   │   └── dashboard/      # Secure dashboard paths requiring Auth
+│   ├── components/         # Reusable React components (UI, Layouts, Features)
+│   ├── lib/
+│   │   ├── context/        # React Context Providers
+│   │   ├── services/       # Firebase data abstraction & business logic
+│   │   └── utils/          # Helpers (e.g., date-helpers, token validators)
+│   └── tests/              # Jest `.test.ts` suites decoupled from src code
+├── .env                    # Environment variables (Ignored by Git)
+├── firestore.rules         # Strict Security rules for DB instances
+└── jest.config.ts          # Jest execution configuration
 ```
 
 ## Getting Started
 
-### Prerequisites
-
+### 1. Prerequisites
 - Node.js 18+
 - npm
 
-### Installation
+### 2. Configuration & Setup
+Unlike typical Next.js apps, this platform fetches its environment variables at *runtime* rather than baking them in. You must configure your local environment correctly:
+
+1. Duplicate `.env.example` to `.env`
+2. Fill your `.env` file with your Firebase configuration.
+   **Crucial Note**: Do *not* prefix these with `NEXT_PUBLIC_`. Just use `FIREBASE_API_KEY`, etc.
+3. The server layout component will securely inject these variables directly into the browser's memory footprint when the page initializes.
+
+### 3. Installation
 
 ```bash
 npm install
 ```
 
-### Development
+### 4. Development
 
 ```bash
 npm run dev
@@ -71,43 +75,18 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ```bash
 npm run dev    # Start development server
-npm run build  # Build for production
-npm start      # Start production server
-npm run lint   # Run ESLint
-```
-
-## API Routes
-
-### `POST /api/contact`
-
-Handles contact form submissions.
-
-- Validates input server-side using Zod
-- Rate limited to 5 requests per IP per minute (in-memory)
-- Returns `200` on success or appropriate error codes on failure
-
-**Request body:**
-
-```json
-{
-  "name": "string (2–100 chars)",
-  "email": "string (valid email)",
-  "subject": "general | bug | feature | partnership | press | other",
-  "message": "string (10–1000 chars)"
-}
+npm run build  # Build highly-optimized production assets
+npm start      # Start production server using built assets
+npm run lint   # Execute ESLint validations
+npm run test   # Run Jest automated test suites
 ```
 
 ## Deployment
 
-This is a standard Next.js app and can be deployed to any platform that supports Node.js. Vercel is the recommended option for zero-configuration deploys.
+Deploy securely to any platform backing Node.js, such as Vercel. Because the environment variables are processed fully at runtime, you can comfortably set up CI/CD pipelines without exposing keys dynamically.
 
-```bash
-npm run build
-npm start
-```
+## Security Practices
 
-No environment variables are required for current functionality.
-
-## Security Notes
-
-Security headers are configured in `next.config.ts`, including HSTS, CSP, `X-Frame-Options`, and `Permissions-Policy`.
+- **Strict Headers**: Configured in `next.config.ts`, encapsulating HSTS, advanced CSP, and Permission sets.
+- **Token Checks**: Advanced Firebase-custom API route validation to securely authenticate fetch requests.
+- **Firestore Constraints**: Extremely locked-down `firestore.rules` preventing unauthorized clients from reading configuration logic or modifying audit logs.

@@ -1,6 +1,5 @@
 import { businessService } from '@/lib/services/business-service';
-import { db } from '@/lib/firebase';
-import { doc, setDoc, updateDoc, collection, query, getDocs, getDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, collection, query, getDocs } from 'firebase/firestore';
 
 jest.mock('firebase/firestore', () => {
   const actualFirestore = jest.requireActual('firebase/firestore');
@@ -35,6 +34,11 @@ describe('Business Service', () => {
     it('creates a business profile and updates user profile', async () => {
       (setDoc as jest.Mock).mockResolvedValue(undefined);
       (updateDoc as jest.Mock).mockResolvedValue(undefined);
+      (collection as jest.Mock).mockReturnValue('mock-businesses-collection');
+      (doc as jest.Mock).mockImplementation((...args: unknown[]) => {
+        if (args.length === 1) return { id: 'generated-biz-id' }; // doc(collection(...))
+        return `mock-doc-${args[1]}-${args[2]}`; // doc(db, path, id)
+      });
 
       await businessService.createBusiness('user123', {
         companyName: 'Acme Corp',
@@ -42,15 +46,21 @@ describe('Business Service', () => {
         industry: 'Tech'
       });
 
-      expect(setDoc).toHaveBeenCalledWith('mock-doc-businesses-user123', expect.objectContaining({
-        companyName: 'Acme Corp',
-        adminId: 'user123',
-      }));
+      expect(setDoc).toHaveBeenCalledWith(
+        { id: 'generated-biz-id' },
+        expect.objectContaining({
+          companyName: 'Acme Corp',
+          ownerId: 'user123',
+        })
+      );
 
-      expect(updateDoc).toHaveBeenCalledWith('mock-doc-users-user123', {
-        businessId: 'user123',
-        role: 'business',
-      });
+      expect(updateDoc).toHaveBeenCalledWith(
+        'mock-doc-users-user123',
+        expect.objectContaining({
+          businessId: 'generated-biz-id',
+          role: 'business',
+        })
+      );
     });
   });
 
@@ -62,7 +72,7 @@ describe('Business Service', () => {
       ];
       (collection as jest.Mock).mockReturnValue('mock-collection-ref');
       (query as jest.Mock).mockReturnValue('mock-query');
-      (getDocs as jest.Mock).mockResolvedValue({ docs: mockDocs, forEach: (cb: any) => mockDocs.forEach(cb) });
+      (getDocs as jest.Mock).mockResolvedValue({ docs: mockDocs, forEach: (cb: (v: { data: () => { email: string } }) => void) => mockDocs.forEach(cb) });
 
       const employees = await businessService.getBusinessEmployees('biz123');
 

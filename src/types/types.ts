@@ -195,3 +195,89 @@ export interface TaskCompletion {
   emoji?: string;
   description?: string;
 }
+
+// ═══════════════════════════════════════
+// Workplace Overview (ESG Dashboard)
+// ═══════════════════════════════════════
+export interface WorkplaceOverviewData {
+  totalCarbonFootprintTons: number;
+  renewableEnergyPercent: number;
+  overallEsgScore: number;
+  esgTrendPercent: number;
+  energy: {
+    totalKwh: number;
+    renewablePercent: number;
+    fossilPercent: number;
+    efficiencyInitiatives: number;
+  };
+  waste: {
+    totalWasteTons: number;
+    recyclingRatePercent: number;
+    hazardousWasteTons: number;
+  };
+  water: {
+    consumedM3: number;
+    recycledM3: number;
+    stressedAreaImpact: string;
+  };
+  biodiversity: {
+    landUseHectares: number;
+    ecosystemImpact: string;
+  };
+  netZero: {
+    currentTons: number;
+    targetTons: number;
+    targetYear: number;
+  };
+  alerts: BusinessAlert[];
+  scopeEmissions: Array<{
+    month: string;
+    scope1: number;
+    scope2: number;
+    scope3: number;
+  }>;
+  source: "firestore" | "mock";
+}
+
+// ═══════════════════════════════════════
+// Business Alert
+// ═══════════════════════════════════════
+export interface BusinessAlert {
+  id: string;
+  severity: "low" | "medium" | "high";
+  type: string;
+  message: string;
+  status: "open" | "acknowledged" | "resolved";
+  raisedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// Business Invite
+// ═══════════════════════════════════════
+export interface BusinessInvite {
+  id: string;
+  tokenHash: string;
+  email: string;
+  role: "employee" | "manager";
+  status: "pending" | "accepted" | "revoked" | "expired";
+  invitedBy: string;
+  expiresAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ═══════════════════════════════════════
+// User Goal
+// ═══════════════════════════════════════
+export interface UserGoal {
+  id: string;
+  title: string;
+  category?: string;
+  target: number;
+  progress: number;
+  periodLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

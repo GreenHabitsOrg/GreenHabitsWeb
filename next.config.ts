@@ -29,7 +29,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com",
+      `script-src 'self' 'unsafe-inline' https://apis.google.com ${process.env.NODE_ENV !== 'production' ? "'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com",
       "font-src 'self' data:",

@@ -31,8 +31,7 @@ export interface EmployeeSummaryEntry {
  * falls back to mock data if the collections are empty.
  */
 export async function getWorkplaceOverview(
-  businessId: string,
-  period?: string
+  businessId: string
 ): Promise<WorkplaceOverviewData> {
   try {
     // If the business has no members/employees yet, return an explicit empty overview.

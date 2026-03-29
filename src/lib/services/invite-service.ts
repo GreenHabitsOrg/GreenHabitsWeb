@@ -70,24 +70,9 @@ export async function createInvite(
 }
 
 /**
- * Accept an invite using the plain token.
+ * Accept an invite given the business ID and token.
  * Validates: token hash match, not expired, status is pending.
  * On success: creates members/{uid}, sets businessId on user profile.
- */
-export async function acceptInvite(token: string, uid: string): Promise<void> {
-  const tokenHash = await sha256Hex(token);
-
-  // Find matching invite across businesses is impractical server-side without
-  // an index, so we pass businessId too. Client calls acceptInvite with businessId
-  // embedded in the invite link. Here we support a global search approach:
-  // the invite link encodes both businessId and token.
-  throw new Error(
-    "acceptInvite requires businessId — use acceptInviteForBusiness(token, businessId, uid)"
-  );
-}
-
-/**
- * Accept an invite given the business ID and token.
  */
 export async function acceptInviteForBusiness(
   token: string,
@@ -138,7 +123,7 @@ export async function acceptInviteForBusiness(
   const userRef = doc(db, "users", uid);
   await updateDoc(userRef, {
     businessId,
-    role: invite.role === "manager" ? "employee" : "employee",
+    role: invite.role,
     updatedAt: serverTimestamp(),
   });
 

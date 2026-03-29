@@ -1,4 +1,4 @@
-import { auth, db } from "../firebase";
+import { auth } from "../firebase";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -13,6 +13,36 @@ import { userService } from "./user-service";
 import type { UserRole } from "@/types/types";
 
 const googleProvider = new GoogleAuthProvider();
+
+/**
+ * Sync the user's Firestore profile with their Firebase Auth data.
+ * Creates a new profile if none exists, or updates it if fields changed.
+ */
+async function syncUserProfile(user: User): Promise<void> {
+  const profile = await userService.getUserProfile(user.uid);
+
+  if (!profile) {
+    await userService.createUserProfile(user.uid, {
+      email: user.email!,
+      displayName: user.displayName || user.email!.split("@")[0],
+      photoURL: user.photoURL,
+      role: "user",
+    });
+  } else {
+    const needsUpdate =
+      profile.email !== user.email ||
+      profile.displayName !== user.displayName ||
+      profile.photoURL !== user.photoURL;
+
+    if (needsUpdate) {
+      await userService.updateUserProfile(user.uid, {
+        email: user.email!,
+        displayName: user.displayName || profile.displayName,
+        photoURL: user.photoURL || profile.photoURL,
+      });
+    }
+  }
+}
 
 /**
  * Register a new user with email and password
@@ -47,34 +77,8 @@ export async function loginWithEmail(
   password: string
 ): Promise<User> {
   const result = await signInWithEmailAndPassword(auth, email, password);
-  const user = result.user;
-
-  // Sync profile or create if missing (legacy user)
-  const profile = await userService.getUserProfile(user.uid);
-
-  if (!profile) {
-    await userService.createUserProfile(user.uid, {
-      email: user.email!,
-      displayName: user.displayName || email.split("@")[0],
-      photoURL: user.photoURL,
-      role: "user",
-    });
-  } else {
-    const needsUpdate =
-      profile.email !== user.email ||
-      profile.displayName !== user.displayName ||
-      profile.photoURL !== user.photoURL;
-
-    if (needsUpdate) {
-      await userService.updateUserProfile(user.uid, {
-        email: user.email!,
-        displayName: user.displayName || profile.displayName,
-        photoURL: user.photoURL || profile.photoURL,
-      });
-    }
-  }
-
-  return user;
+  await syncUserProfile(result.user);
+  return result.user;
 }
 
 /**
@@ -82,33 +86,8 @@ export async function loginWithEmail(
  */
 export async function loginWithGoogle(): Promise<User> {
   const result = await signInWithPopup(auth, googleProvider);
-  const user = result.user;
-
-  const profile = await userService.getUserProfile(user.uid);
-
-  if (!profile) {
-    await userService.createUserProfile(user.uid, {
-      email: user.email!,
-      displayName: user.displayName || user.email!.split("@")[0],
-      photoURL: user.photoURL,
-      role: "user",
-    });
-  } else {
-    const needsUpdate =
-      profile.email !== user.email ||
-      profile.displayName !== user.displayName ||
-      profile.photoURL !== user.photoURL;
-
-    if (needsUpdate) {
-      await userService.updateUserProfile(user.uid, {
-        email: user.email!,
-        displayName: user.displayName || profile.displayName,
-        photoURL: user.photoURL || profile.photoURL,
-      });
-    }
-  }
-
-  return user;
+  await syncUserProfile(result.user);
+  return result.user;
 }
 
 /**

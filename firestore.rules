@@ -153,6 +153,13 @@ service cloud.firestore {
           isBusinessAdmin()
         );
       }
+
+      // Audit log — read/write: owner/admin only
+      match /auditLog/{logId} {
+        allow read: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow create: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow update, delete: if false;
+      }
     }
 
     // ─── Tasks (read-only catalog) ────────────────────────────────
