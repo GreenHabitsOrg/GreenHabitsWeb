@@ -1,48 +1,17 @@
 import { userService } from "./user-service";
 import { businessService } from "./business-service";
+import {
+  getFirstOfMonth,
+  getEndOfMonth,
+  getPrevMonthStart,
+  getPrevMonthEnd,
+} from "../utils/date-helpers";
 import type {
   UserRole,
   DashboardMetrics,
   EmployeeCO2Entry,
   MonthlyTrend,
 } from "@/types/types";
-
-/**
- * Get the date string for the first day of the current month
- */
-function getFirstOfMonth(): string {
-  const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-/**
- * Get the date string for the last day of the current month
- */
-function getEndOfMonth(): string {
-  const today = new Date();
-  const lastDay = new Date(
-    today.getFullYear(),
-    today.getMonth() + 1,
-    0
-  ).getDate();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${lastDay}`;
-}
-
-/**
- * Get the date string for the first day of the previous month
- */
-function getPrevMonthStart(): string {
-  const today = new Date();
-  const prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  return `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-function getPrevMonthEnd(): string {
-  const today = new Date();
-  const lastDay = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
-  const prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  return `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, "0")}-${lastDay}`;
-}
 
 // Cost per kg CO2 saved (industry average carbon credit price)
 const COST_PER_KG_CO2 = 0.05;

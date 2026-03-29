@@ -297,14 +297,9 @@ export const businessService = {
    * Update business aggregate stats (call after employee completes a task)
    */
   async updateAggregateStats(businessId: string): Promise<void> {
-    const today = new Date();
-    const firstOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
-    const lastDay = new Date(
-      today.getFullYear(),
-      today.getMonth() + 1,
-      0
-    ).getDate();
-    const endOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${lastDay}`;
+    const { getFirstOfMonth, getEndOfMonth } = await import("../utils/date-helpers");
+    const firstOfMonth = getFirstOfMonth();
+    const endOfMonth = getEndOfMonth();
 
     const stats = await this.getBusinessDashboardStats(
       businessId,

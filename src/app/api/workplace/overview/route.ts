@@ -11,7 +11,6 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const businessId = searchParams.get("businessId");
-  const period = searchParams.get("period") ?? undefined;
 
   if (!businessId) {
     return NextResponse.json({ error: "businessId is required" }, { status: 400 });
@@ -23,7 +22,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const overview = await getWorkplaceOverview(businessId, period);
+    const overview = await getWorkplaceOverview(businessId);
     return NextResponse.json(overview);
   } catch (error) {
     console.error("Workplace overview error:", error);

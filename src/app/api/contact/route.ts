@@ -5,12 +5,23 @@ const rateLimitMap = new Map<string, { count: number; firstRequestTime: number }
 
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_MAP_MAX_SIZE = 10_000; // prevent memory DoS
 
 function cleanUpRateLimitEntries() {
   const now = Date.now();
   for (const [key, value] of rateLimitMap) {
     if (now - value.firstRequestTime > RATE_LIMIT_WINDOW_MS) {
       rateLimitMap.delete(key);
+    }
+  }
+  // Hard cap: if still too large, clear oldest entries
+  if (rateLimitMap.size > RATE_LIMIT_MAP_MAX_SIZE) {
+    const entriesToDelete = rateLimitMap.size - RATE_LIMIT_MAP_MAX_SIZE;
+    let deleted = 0;
+    for (const key of rateLimitMap.keys()) {
+      if (deleted >= entriesToDelete) break;
+      rateLimitMap.delete(key);
+      deleted++;
     }
   }
 }
@@ -42,9 +53,11 @@ export async function POST(request: NextRequest) {
     // Clean up old rate limit entries periodically
     cleanUpRateLimitEntries();
 
-    // Get IP address from headers
+    // Get IP address from headers (prefer x-real-ip, fallback to x-forwarded-for)
+    const realIp = request.headers.get("x-real-ip");
     const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded ? forwarded.split(",")[0].trim() : "unknown";
+    const rawIp = realIp || (forwarded ? forwarded.split(",")[0] : "unknown");
+    const ip = rawIp.trim().slice(0, 45); // limit length (IPv6 max ~45 chars)
 
     // Check rate limit
     if (isRateLimited(ip)) {

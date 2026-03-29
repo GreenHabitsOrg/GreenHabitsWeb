@@ -7,23 +7,23 @@ import { Button } from "@/components/ui/button";
 
 const screenshots = [
   {
-    src: "/screenshots/home-v2.jpg",
+    src: "/screenshots/home.jpg",
     alt: "GreenHabits mobile app home screen",
   },
   {
-    src: "/screenshots/daily-tasks-v2.jpg",
+    src: "/screenshots/tasks.jpeg",
     alt: "GreenHabits mobile app daily tasks screen",
   },
   {
-    src: "/screenshots/profile-v2.jpg",
+    src: "/screenshots/profile.jpg",
     alt: "GreenHabits mobile app profile screen",
   },
   {
-    src: "/screenshots/map-v2.jpg",
+    src: "/screenshots/map.jpeg",
     alt: "GreenHabits mobile app map screen",
   },
   {
-    src: "/screenshots/stats-v2.jpg",
+    src: "/screenshots/stats.jpeg",
     alt: "GreenHabits mobile app stats screen",
   },
 ];

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Leaf, Menu, X, LogIn, User } from "lucide-react";
+import { Menu, X, LogIn, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/context/auth-context";
 import { logout } from "@/lib/services/auth-service";
@@ -34,7 +34,7 @@ export function Navbar() {
         <div className="mx-auto flex h-16 items-center justify-between rounded-3xl border border-[#255938]/70 bg-[#255938] px-4 shadow-[0_18px_36px_rgba(37,89,56,0.26)] sm:px-6">
           <Link href="/" className="flex items-center">
             <Image
-              src="/logogh.png"
+              src="/banner-logo.png"
               alt="GreenHabits logo"
               width={220}
               height={64}

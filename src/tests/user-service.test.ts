@@ -1,6 +1,5 @@
 import { userService } from '@/lib/services/user-service';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 jest.mock('firebase/firestore', () => {
   const actualFirestore = jest.requireActual('firebase/firestore');
@@ -39,15 +38,18 @@ describe('User Service', () => {
       expect(profile).toBeNull();
     });
 
-    it('returns the profile data if it exists', async () => {
+    it('returns the profile data with uid from snap.id if it exists', async () => {
       const mockProfile = { displayName: 'John Doe', role: 'user' };
+      (doc as jest.Mock).mockReturnValue('mock-user-ref');
       (getDoc as jest.Mock).mockResolvedValue({ 
         exists: () => true, 
+        id: 'existing-uid',
         data: () => mockProfile 
       });
 
       const profile = await userService.getUserProfile('existing-uid');
-      expect(profile).toEqual(mockProfile);
+      expect(profile).toEqual({ uid: 'existing-uid', ...mockProfile });
+      expect(profile!.uid).toBe('existing-uid');
     });
   });
 

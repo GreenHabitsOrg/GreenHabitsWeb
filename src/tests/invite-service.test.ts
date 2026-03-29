@@ -1,5 +1,5 @@
 import { createInvite, revokeInvite } from '@/lib/services/invite-service';
-import { doc, collection, setDoc, updateDoc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { setDoc, updateDoc, getDoc } from 'firebase/firestore';
 import { TextEncoder } from 'util';
 global.TextEncoder = TextEncoder as unknown as typeof global.TextEncoder;
 

@@ -1,12 +1,6 @@
 import { NextRequest } from "next/server";
 
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
 
-interface TokenVerifyPayload {
-  sub: string; // uid
-  email?: string;
-  error?: string;
-}
 
 /**
  * Verify a Firebase ID token using the Firebase REST tokeninfo endpoint.
@@ -17,14 +11,15 @@ export async function verifyFirebaseToken(req: NextRequest): Promise<string | nu
   if (!authHeader?.startsWith("Bearer ")) return null;
 
   const idToken = authHeader.slice(7);
-  if (!idToken) return null;
+  if (!idToken || idToken.length < 100 || idToken.length > 4096) return null;
 
   try {
-    const url = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.NEXT_PUBLIC_FIREBASE_API_KEY}`;
+    const url = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.FIREBASE_API_KEY}`;
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idToken }),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) return null;
@@ -41,6 +36,3 @@ export async function verifyFirebaseToken(req: NextRequest): Promise<string | nu
     return null;
   }
 }
-
-// Suppress unused warning — PROJECT_ID is used for future verification extensions
-void FIREBASE_PROJECT_ID;

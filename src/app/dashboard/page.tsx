@@ -225,7 +225,7 @@ function TaskContributionGrid({
   activityHistory,
 }: { 
   totalTasks: number;
-  activityHistory?: any[];
+  activityHistory?: Array<{ date: string; [key: string]: unknown }>;
 }) {
   const contribution = useMemo(() => {
     const today = new Date();
@@ -296,7 +296,7 @@ function TaskContributionGrid({
       maxCount,
       weekColumns,
     };
-  }, [totalTasks]);
+  }, [activityHistory]);
 
   const levelClass = (count: number) => {
     if (count === 0) return "bg-muted/40";
@@ -359,7 +359,7 @@ function PersonalDashboard({
   hasWorkplace,
 }: {
   metrics: DashboardMetrics | null;
-  activityHistory: any[];
+  activityHistory: Array<{ date: string; [key: string]: unknown }>;
   role: "user" | "employee";
   hasWorkplace: boolean;
 }) {
@@ -463,7 +463,7 @@ function PersonalDashboard({
 export default function DashboardPage() {
   const { user, userProfile, role } = useAuth();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-  const [activityHistory, setActivityHistory] = useState<any[]>([]);
+  const [activityHistory, setActivityHistory] = useState<Array<{ date: string; [key: string]: unknown }>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
