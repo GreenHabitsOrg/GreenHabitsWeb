@@ -14,19 +14,14 @@ const footerLinks = {
     { href: "/privacy", label: "Privacy Policy" },
     { href: "/terms", label: "Terms of Service" },
   ],
-  social: [
-    { href: "https://twitter.com", label: "Twitter" },
-    { href: "https://instagram.com", label: "Instagram" },
-    { href: "https://github.com", label: "GitHub" },
-  ],
 };
 
 export function Footer() {
   return (
-    <footer className="bg-background">
+    <footer className="bg-transparent">
       <div className="section-wrap pb-12 pt-2 sm:pt-4">
         <div className="fun-surface p-8 sm:p-10">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <h3 className="mb-4 text-sm font-semibold tracking-wide text-foreground">
                 Company
@@ -81,25 +76,6 @@ export function Footer() {
               </ul>
             </div>
 
-            <div>
-              <h3 className="mb-4 text-sm font-semibold tracking-wide text-foreground">
-                Social
-              </h3>
-              <ul className="space-y-3">
-                {footerLinks.social.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-muted-foreground transition-colors hover:text-primary"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
 
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-border/70 pt-8 sm:flex-row sm:justify-between">

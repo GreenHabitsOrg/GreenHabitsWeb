@@ -8,7 +8,7 @@ export default function WorkplaceGoalsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Workplace Goals</h1>
+        <h1 className="headline-fun text-2xl font-semibold tracking-tight">Workplace Goals</h1>
         <p className="text-muted-foreground">
           Team sustainability targets for categories and reporting periods
         </p>

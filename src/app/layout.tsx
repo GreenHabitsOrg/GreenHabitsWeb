@@ -44,6 +44,7 @@ export default function RootLayout({
             `,
           }}
         />
+
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased select-none`}
@@ -61,6 +62,8 @@ export default function RootLayout({
               <div className="sparkles" />
             </div>
             <Navbar />
+            <div className="site-header-spacer" aria-hidden="true" />
+
             <div className="main-background relative z-10 flex-grow">
               <main className="relative z-10">{children}</main>
               <Footer />

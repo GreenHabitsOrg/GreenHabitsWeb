@@ -85,6 +85,23 @@
   --surface-clay: oklch(0.88 0.022 37);
   --surface-fog: oklch(0.97 0.008 120);
   --surface-forest: oklch(0.9 0.03 155);
+
+  /* Forest green used for the Hero + Header background. */
+  --hero-forest: #255938;
+
+  /* Light text on the forest background (kept simple + readable). */
+  --hero-foreground: rgba(255, 255, 255, 0.96);
+  --hero-muted: rgba(255, 255, 255, 0.82);
+
+  /* Fixed header height (used by .site-header-spacer). */
+  --site-header-h: 88px;
+
+  /* GradientText palette (HSL channels used by hsl(var(--color-x))). */
+  --color-1: 155 46% 28%;
+  --color-2: 145 70% 42%;
+  --color-3: 40 74% 78%;
+  --color-4: 78 42% 56%;
+  --color-5: 25 55% 56%;
 }
 
 .dark {
@@ -124,61 +141,105 @@
   --surface-clay: oklch(0.19 0.03 36);
   --surface-fog: oklch(0.18 0.02 130);
   --surface-forest: oklch(0.26 0.05 154);
+
+  /* GradientText palette (HSL channels used by hsl(var(--color-x))). */
+  --color-1: 155 46% 28%;
+  --color-2: 145 70% 42%;
+  --color-3: 40 74% 78%;
+  --color-4: 78 42% 56%;
+  --color-5: 25 55% 56%;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+
+    /* Keep the layout stable and prevent horizontal scroll caused by fixed/blur layers. */
+    min-height: 100%;
+    min-height: 100svh;
+    overflow-x: hidden;
+
     text-rendering: optimizeLegibility;
   }
 
+  /* Header is fixed so it can hide on scroll down + show on scroll up. */
+  .site-header {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 50;
+
+    transform: translateY(0);
+    transition: transform 260ms ease;
+    will-change: transform;
+  }
+
+  html.gh-header-hidden .site-header {
+    transform: translateY(-110%);
+  }
+
+  /* Keeps content from sitting under the fixed header. */
+  .site-header-spacer {
+    height: var(--site-header-h);
+  }
+
   .main-background {
+    /*
+      Premium background (CSS only):
+      - big, soft color fields (radial gradients)
+      - a tiny geometric texture layer (repeating gradients)
+      - very slow motion, so it feels alive without being distracting
+
+      Uses the EXISTING palette variables (no color changes), only opacity/intensity.
+    */
     position: relative;
     isolation: isolate;
+    background-color: var(--background);
     background-image:
       radial-gradient(
         circle at 14% 10%,
         color-mix(in oklab, var(--surface-mint) 92%, transparent) 0%,
-        transparent 42%
+        transparent 44%
       ),
       radial-gradient(
         circle at 86% 12%,
         color-mix(in oklab, var(--surface-sand) 90%, transparent) 0%,
-        transparent 40%
+        transparent 42%
       ),
       radial-gradient(
         circle at 8% 86%,
         color-mix(in oklab, var(--surface-clay) 85%, transparent) 0%,
-        transparent 34%
+        transparent 36%
       ),
       radial-gradient(
         circle at 92% 78%,
         color-mix(in oklab, var(--surface-fog) 88%, transparent) 0%,
-        transparent 38%
+        transparent 40%
       ),
       radial-gradient(
         circle at 52% 42%,
         color-mix(in oklab, var(--surface-forest) 65%, transparent) 0%,
-        transparent 52%
+        transparent 56%
       ),
       repeating-linear-gradient(
         120deg,
-        color-mix(in oklab, var(--primary) 6%, transparent) 0px,
-        color-mix(in oklab, var(--primary) 6%, transparent) 2px,
+        color-mix(in oklab, var(--primary) 5%, transparent) 0px,
+        color-mix(in oklab, var(--primary) 5%, transparent) 2px,
         transparent 2px,
-        transparent 20px
+        transparent 26px
       ),
       repeating-radial-gradient(
         circle at 0 0,
-        color-mix(in oklab, var(--secondary) 22%, transparent) 0px,
-        color-mix(in oklab, var(--secondary) 22%, transparent) 1px,
+        color-mix(in oklab, var(--secondary) 18%, transparent) 0px,
+        color-mix(in oklab, var(--secondary) 18%, transparent) 1px,
         transparent 1px,
-        transparent 14px
+        transparent 18px
       );
-    background-size: auto, auto, auto, auto, auto, 170px 170px, 150px 150px;
+    background-size: auto, auto, auto, auto, auto, 210px 210px, 180px 180px;
     background-position:
       center,
       center,
@@ -188,56 +249,202 @@
       0 0,
       16px 16px;
     background-attachment: fixed;
-    animation: soft-pan 26s ease-in-out infinite alternate;
+
+    /* Slower = more premium (less "busy"). */
+    animation: soft-pan 54s ease-in-out infinite alternate;
   }
 
   .main-background::before {
+    /* Extra diffused "aurora" wash behind everything (fixed so it doesn't jitter on scroll). */
     content: "";
     position: fixed;
-    inset: -15% -10%;
+    inset: -18% -12%;
     pointer-events: none;
-    z-index: -1;
-    opacity: 0.45;
+    z-index: -2;
+    opacity: 0.48;
     background:
       radial-gradient(circle at 16% 24%, color-mix(in oklab, var(--surface-mint) 95%, transparent), transparent 42%),
       radial-gradient(circle at 84% 18%, color-mix(in oklab, var(--surface-sand) 92%, transparent), transparent 44%),
       radial-gradient(circle at 72% 76%, color-mix(in oklab, var(--surface-forest) 80%, transparent), transparent 46%),
       radial-gradient(circle at 24% 84%, color-mix(in oklab, var(--surface-clay) 78%, transparent), transparent 42%);
-    filter: blur(28px);
-    animation: aurora-drift 16s ease-in-out infinite alternate;
+    filter: blur(36px);
+
+    /* Much slower drift for a calmer, premium feel. */
+    animation: aurora-drift 44s ease-in-out infinite alternate;
   }
 
   .main-background::after {
+    /*
+      Ultra-subtle overlay:
+      - soft diagonal "light beams"
+      - faint grid lines (gives depth, but kept very low contrast)
+    */
     content: "";
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: -1;
-    opacity: 0.22;
+    z-index: -2;
+    opacity: 0.16;
     background-image:
       linear-gradient(
         115deg,
         transparent 0%,
-        color-mix(in oklab, var(--primary) 20%, transparent) 18%,
+        color-mix(in oklab, var(--primary) 18%, transparent) 18%,
         transparent 34%,
-        color-mix(in oklab, var(--accent) 18%, transparent) 52%,
+        color-mix(in oklab, var(--accent) 16%, transparent) 52%,
         transparent 70%,
-        color-mix(in oklab, var(--secondary) 22%, transparent) 86%,
+        color-mix(in oklab, var(--secondary) 18%, transparent) 86%,
         transparent 100%
       ),
       linear-gradient(
-        color-mix(in oklab, var(--primary) 20%, transparent) 1px,
+        color-mix(in oklab, var(--primary) 18%, transparent) 1px,
         transparent 1px
       ),
       linear-gradient(
         90deg,
-        color-mix(in oklab, var(--primary) 20%, transparent) 1px,
+        color-mix(in oklab, var(--primary) 18%, transparent) 1px,
         transparent 1px
       );
-    background-size: 220% 220%, 38px 38px, 38px 38px;
+    background-size: 260% 260%, 46px 46px, 46px 46px;
     background-position: 0% 0%, 0 0, 0 0;
-    mask-image: radial-gradient(circle at 50% 45%, black 28%, transparent 90%);
-    animation: mesh-shift 22s linear infinite;
+
+    /* Slight vignette so the center stays the focus. */
+    mask-image: radial-gradient(circle at 50% 42%, black 18%, transparent 85%);
+
+    /* Slower mesh motion (less distracting). */
+    animation: mesh-shift 64s linear infinite;
+  }
+
+  /*
+    Hero forest section:
+    - Forest color + lighter text for the hero content.
+    - Fade is ONLY at the bottom edge: forest green -> page background.
+  */
+  .hero-forest {
+    background-color: var(--hero-forest);
+    color: var(--hero-foreground);
+    position: relative;
+    isolation: isolate;
+
+    /* Keeps the entry viewport fully green without fading the whole page. */
+    min-height: 100svh;
+  }
+
+  /* The only fade: a gentle gradient at the bottom of the green hero. */
+  .hero-forest::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 180px;
+    pointer-events: none;
+    z-index: 2;
+
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      var(--background) 100%
+    );
+  }
+
+  /* Softer paragraph color on green. */
+  .hero-forest .hero-muted {
+    color: var(--hero-muted);
+  }
+
+  /* Highlight line inside the hero title. */
+  .hero-forest .hero-highlight {
+    color: rgba(255, 255, 255, 0.98);
+    text-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  }
+
+
+  /* Cute shapes with hover (CSS only). */
+  .hero-shape {
+    position: absolute;
+    z-index: 0;
+    border-radius: 9999px;
+
+    /* Make them feel "premium" (soft glass + highlight). */
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.28), transparent 60%),
+      radial-gradient(circle at 75% 80%, rgba(255, 255, 255, 0.14), transparent 62%),
+      rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+
+    opacity: 0.9;
+    cursor: pointer;
+
+    transition:
+      transform 260ms ease,
+      opacity 260ms ease,
+      box-shadow 260ms ease,
+      border-color 260ms ease;
+
+    will-change: transform;
+  }
+
+  .hero-shape:hover {
+    transform: translateY(-8px) scale(1.05) rotate(2deg);
+    opacity: 1;
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.26),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  /* Individual positions/sizes (kept simple and far from the CTA buttons). */
+  .hero-shape-1 {
+    width: 220px;
+    height: 220px;
+    top: -60px;
+    right: -70px;
+  }
+
+  .hero-shape-2 {
+    width: 160px;
+    height: 160px;
+    top: 110px;
+    left: -56px;
+  }
+
+  .hero-shape-3 {
+    width: 260px;
+    height: 260px;
+    bottom: -140px;
+    right: 14vw;
+    opacity: 0.75;
+  }
+
+  /* A pill shape for variety (still "cute"). */
+  .hero-shape-4 {
+    width: 280px;
+    height: 120px;
+    border-radius: 9999px;
+    top: 210px;
+    right: 10vw;
+    opacity: 0.78;
+  }
+
+  @media (max-width: 768px) {
+    .hero-forest::after {
+      height: 140px;
+    }
+
+    .hero-shape-3 {
+      right: -40px;
+    }
+
+    .hero-shape-4 {
+      display: none;
+    }
   }
 
   .global-bg-effects {
@@ -246,15 +453,43 @@
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* Soft vignette overlay to make content feel more "cinematic" and focused. */
+  .global-bg-effects::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(
+        1100px circle at 50% 35%,
+        transparent 0%,
+        color-mix(in oklab, var(--background) 70%, transparent) 55%,
+        color-mix(in oklab, var(--foreground) 6%, transparent) 100%
+      );
+    opacity: 0.9;
   }
 
   .global-bg-effects .blob {
     position: absolute;
     border-radius: 9999px;
-    filter: blur(14px);
-    opacity: 0.42;
+
+    /* Larger blur = softer light; slightly lower opacity = less eye fatigue. */
+    filter: blur(22px);
+    opacity: 0.34;
     mix-blend-mode: multiply;
-    animation: blob-float 18s ease-in-out infinite;
+
+    /* Slow float motion (subtle). */
+    animation: blob-float 24s ease-in-out infinite;
+  }
+
+  /* In dark mode, multiply can make blobs look muddy; screen keeps them airy. */
+  .dark .global-bg-effects .blob {
+    mix-blend-mode: screen;
+    opacity: 0.22;
   }
 
   .global-bg-effects .blob-1 {
@@ -340,11 +575,101 @@
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
 
+  /* Page shell for non-Home routes (lets the premium background show through). */
+  .page-shell {
+    @apply min-h-screen text-foreground;
+  }
+
+  /* Dramatic, warm hero used on most marketing/legal pages. */
+  .page-hero {
+    @apply relative overflow-hidden py-14 sm:py-16;
+    border-bottom: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+  }
+
+  .page-hero::before {
+    content: "";
+    position: absolute;
+    inset: -30% -18%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.72;
+    filter: blur(30px);
+    background:
+      radial-gradient(
+        circle at 18% 28%,
+        color-mix(in oklab, var(--surface-sand) 88%, transparent) 0%,
+        transparent 56%
+      ),
+      radial-gradient(
+        circle at 86% 18%,
+        color-mix(in oklab, var(--surface-mint) 82%, transparent) 0%,
+        transparent 54%
+      ),
+      radial-gradient(
+        circle at 62% 78%,
+        color-mix(in oklab, var(--surface-clay) 78%, transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        circle at 32% 88%,
+        color-mix(in oklab, var(--surface-forest) 40%, transparent) 0%,
+        transparent 68%
+      );
+  }
+
+  .page-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--background) 70%, transparent) 0%,
+      transparent 70%
+    );
+  }
+
+  .page-hero > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .page-hero-kicker {
+    @apply text-sm font-semibold tracking-[0.22em] text-muted-foreground;
+  }
+
+  .page-hero-title {
+    @apply mt-3 text-5xl font-semibold leading-tight tracking-tight sm:text-6xl;
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  .page-hero-lead {
+    @apply mt-4 text-lg leading-relaxed text-muted-foreground sm:text-xl;
+  }
+
   .fun-surface {
-    @apply rounded-4xl border border-border/75 bg-card/80 shadow-sm backdrop-blur-md;
+    /* Glass surface used across panels/cards. */
+    @apply rounded-4xl border border-border/70 bg-card/70 shadow-sm backdrop-blur-xl;
+
+    /* Multi-layer soft shadows = more depth without harsh edges. */
     box-shadow:
-      0 1px 0 color-mix(in oklab, var(--foreground) 9%, transparent),
-      0 24px 44px color-mix(in oklab, var(--primary) 9%, transparent);
+      0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
+      0 18px 44px color-mix(in oklab, var(--primary) 10%, transparent),
+      0 46px 90px color-mix(in oklab, var(--surface-forest) 8%, transparent);
+
+    /* Smooth hover: border + shadow only (transform is handled by .float-lift). */
+    transition: box-shadow 300ms ease, border-color 300ms ease, background-color 300ms ease;
+  }
+
+  .fun-surface:hover {
+    border-color: color-mix(in oklab, var(--primary) 28%, transparent);
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent),
+      0 22px 56px color-mix(in oklab, var(--primary) 12%, transparent),
+      0 54px 110px color-mix(in oklab, var(--surface-forest) 10%, transparent);
   }
 
   .float-lift {
@@ -437,23 +762,194 @@
     }
   }
 
+  /* BackgroundGradientAnimation keyframes (used by animate-first..animate-fifth). */
+  @keyframes moveHorizontal {
+    0% {
+      transform: translateX(-50%) translateY(-10%);
+    }
+    50% {
+      transform: translateX(50%) translateY(10%);
+    }
+    100% {
+      transform: translateX(-50%) translateY(-10%);
+    }
+  }
+
+  @keyframes moveInCircle {
+    0% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(180deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes moveVertical {
+    0% {
+      transform: translateY(-50%);
+    }
+    50% {
+      transform: translateY(50%);
+    }
+    100% {
+      transform: translateY(-50%);
+    }
+  }
+
+  /* GradientText animation (used by .gh-gradient-text). */
+  @keyframes gh-gradient-text {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
   @media (max-width: 768px) {
     .main-background::before {
       opacity: 0.35;
-      filter: blur(24px);
+      filter: blur(28px);
     }
 
     .main-background::after {
-      opacity: 0.16;
-      background-size: 220% 220%, 28px 28px, 28px 28px;
+      opacity: 0.12;
+      background-size: 260% 260%, 32px 32px, 32px 32px;
     }
 
     .global-bg-effects .blob {
-      opacity: 0.28;
+      opacity: 0.22;
     }
 
     .global-bg-effects .sparkles {
-      opacity: 0.18;
+      opacity: 0.16;
     }
+  }
+
+  /* Accessibility: respect "Reduce motion" and keep everything static. */
+  @media (prefers-reduced-motion: reduce) {
+    .main-background,
+    .main-background::before,
+    .main-background::after,
+    .global-bg-effects .blob,
+    .global-bg-effects .ring,
+    .global-bg-effects .sparkles,
+    .animate-first,
+    .animate-second,
+    .animate-third,
+    .animate-fourth,
+    .animate-fifth,
+    .gh-gradient-text {
+      animation: none !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* ===== Premium micro-interactions (CSS only) ===== */
+
+  /*
+    Button sheen:
+    Adds a soft highlight that fades in on hover.
+    Uses data attributes already present in the Button component.
+  */
+  [data-slot="button"] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  [data-slot="button"][data-variant="default"]::after,
+  [data-slot="button"][data-variant="secondary"]::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 300ms ease, transform 300ms ease;
+
+    background: radial-gradient(
+      120% 140% at 20% 0%,
+      color-mix(in oklab, var(--primary-foreground) 24%, transparent) 0%,
+      transparent 55%
+    );
+  }
+
+  [data-slot="button"][data-variant="default"]:hover::after,
+  [data-slot="button"][data-variant="secondary"]:hover::after {
+    opacity: 0.85;
+    transform: translateY(0);
+  }
+
+  /* Keep button content above the sheen layer. */
+  [data-slot="button"] > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Glassy form fields (inputs, textarea, select trigger). */
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"] {
+    background-color: color-mix(in oklab, var(--card) 78%, transparent);
+    border-color: color-mix(in oklab, var(--border) 72%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  [data-slot="input"]:hover,
+  [data-slot="textarea"]:hover,
+  [data-slot="select-trigger"]:hover {
+    border-color: color-mix(in oklab, var(--primary) 24%, var(--border));
+  }
+
+  /* Animated gradient clipped to text (used by <GradientText />). */
+  .gh-gradient-text {
+    display: inline-block;
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--color-1)),
+      hsl(var(--color-2)),
+      hsl(var(--color-3)),
+      hsl(var(--color-4)),
+      hsl(var(--color-5))
+    );
+    background-size: 300% 300%;
+    background-position: 0% 50%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: gh-gradient-text 10s ease-in-out infinite;
+  }
+
+  /* Utilities for BackgroundGradientAnimation (Tailwind v4 w/o tailwind.config). */
+  .animate-first {
+    animation: moveVertical 30s ease infinite;
+  }
+
+  .animate-second {
+    animation: moveInCircle 20s reverse infinite;
+  }
+
+  .animate-third {
+    animation: moveInCircle 40s linear infinite;
+  }
+
+  .animate-fourth {
+    animation: moveHorizontal 40s ease infinite;
+  }
+
+  .animate-fifth {
+    animation: moveInCircle 20s ease infinite;
   }
 }

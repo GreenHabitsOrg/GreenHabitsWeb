@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Leaf, CheckCircle, Gift, BarChart3, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BackgroundGradientAnimation } from "@/components/ui/background-gradient-animation";
 import { ScreenshotGallery } from "@/components/showcase/screenshot-gallery";
 import {
   Card,
@@ -30,25 +31,28 @@ const features = [
   },
   {
     icon: Trophy,
-    title: "Social Leaderboards",
+    title: "Achievements",
     description:
-      "Compete with friends, join community challenges, and climb the global sustainability rankings.",
+      "Unlock milestones as you stay consistent and build sustainable habits over time.",
   },
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <section className="relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24">
-        <div className="absolute right-6 top-6 z-0 h-36 w-36 rounded-full bg-secondary/70" />
-        <div className="absolute left-6 top-14 z-0 h-44 w-44 rounded-full bg-muted/70" />
+    <div className="min-h-screen bg-transparent text-foreground">
+      <section className="hero-forest relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24">
+        {/* Cute hoverable shapes (CSS only). They sit behind the hero text. */}
+        <div className="hero-shape hero-shape-1" aria-hidden="true" />
+        <div className="hero-shape hero-shape-2" aria-hidden="true" />
+        <div className="hero-shape hero-shape-3" aria-hidden="true" />
+        <div className="hero-shape hero-shape-4" aria-hidden="true" />
 
         <div className="relative z-10 mx-auto max-w-5xl">
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
+          <h1 className="text-4xl font-semibold tracking-tight text-[#F5EFE6] sm:text-6xl">
             Turn green habits into
-            <span className="block font-bold text-primary">daily progress</span>
+            <span className="hero-highlight block font-bold text-[#F5EFE6]">daily progress</span>
           </h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+          <p className="hero-muted mt-4 max-w-2xl text-lg">
             A calm, rewarding experience that helps users stay consistent with
             sustainable actions.
           </p>
@@ -97,20 +101,35 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-6 py-10 sm:py-16">
-        <div className="mx-auto max-w-6xl">
-          <div className="mx-auto mb-8 max-w-4xl">
+      <section className="py-10 sm:py-16">
+        <BackgroundGradientAnimation
+          gradientBackgroundStart="#F5EFE6"
+          gradientBackgroundEnd="#F5EFE6"
+          firstColor="37, 89, 56"
+          secondColor="179, 146, 131"
+          thirdColor="197, 217, 208"
+          fourthColor="215, 178, 109"
+          fifthColor="104, 150, 126"
+          pointerColor="37, 89, 56"
+          size="95%"
+          blendingValue="soft-light"
+          containerClassName="h-auto w-full rounded-none border-0"
+          className="py-10 sm:py-16"
+        >
+          <div className="mx-auto max-w-6xl px-6">
             <h2 className="text-4xl font-bold tracking-tight text-primary sm:text-5xl">
               Growing GreenHabits community
             </h2>
-            <p className="mt-2 text-muted-foreground">
+            <p className="mt-2 max-w-2xl text-muted-foreground">
               Explore the mobile app experience through the latest showcase
               screens.
             </p>
-          </div>
 
-          <ScreenshotGallery />
-        </div>
+            <div className="mt-10">
+              <ScreenshotGallery />
+            </div>
+          </div>
+        </BackgroundGradientAnimation>
       </section>
 
       {/* CTA Section */}

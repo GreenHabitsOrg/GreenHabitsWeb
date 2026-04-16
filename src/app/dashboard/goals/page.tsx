@@ -127,8 +127,17 @@ function AddGoalForm({ onAdd }: { onAdd: (goal: Omit<UserGoal, "id" | "createdAt
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="goal-category">Category</Label>
-          <select id="goal-category" value={category} onChange={e => setCategory(e.target.value as Category)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-            {CATEGORIES.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
+          <select
+            id="goal-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as Category)}
+            className="h-10 w-full rounded-md border border-input bg-card/70 px-3 py-2 text-sm backdrop-blur-md"
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c.charAt(0).toUpperCase() + c.slice(1)}
+              </option>
+            ))}
           </select>
         </div>
         <div className="space-y-1.5">
@@ -141,11 +150,24 @@ function AddGoalForm({ onAdd }: { onAdd: (goal: Omit<UserGoal, "id" | "createdAt
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="goal-start">Start Date</Label>
-          <input id="goal-start" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          <input
+            id="goal-start"
+            type="date"
+            value={periodStart}
+            onChange={(e) => setPeriodStart(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-card/70 px-3 py-2 text-sm backdrop-blur-md"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="goal-end">End Date</Label>
-          <input id="goal-end" type="date" value={periodEnd} min={periodStart} onChange={e => setPeriodEnd(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          <input
+            id="goal-end"
+            type="date"
+            value={periodEnd}
+            min={periodStart}
+            onChange={(e) => setPeriodEnd(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-card/70 px-3 py-2 text-sm backdrop-blur-md"
+          />
         </div>
       </div>
       <div className="flex gap-2">
@@ -194,7 +216,7 @@ export default function GoalsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Goals</h1>
+        <h1 className="headline-fun text-2xl font-semibold tracking-tight">Goals</h1>
         <p className="text-muted-foreground">Set and track your personal sustainability goals by category and period</p>
       </div>
 
