@@ -92,16 +92,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Simulate sending the message (log to console)
-    console.log("Contact form submission received:", {
-      name: result.data.name,
-      email: result.data.email,
-      subject: result.data.subject,
-      message: result.data.message,
-      timestamp: new Date().toISOString(),
-      ip,
-    });
-
     return NextResponse.json(
       { message: "Thank you for your message! We'll get back to you soon." },
       { status: 200 }

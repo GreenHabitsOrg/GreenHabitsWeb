@@ -105,7 +105,7 @@ export default function WorkplaceReportsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Workplace Reports</h1>
+        <h1 className="headline-fun text-2xl font-semibold tracking-tight">Workplace Reports</h1>
         <p className="text-muted-foreground">ESG summary with PDF export · Employee task completion overview</p>
       </div>
 
@@ -126,11 +126,25 @@ export default function WorkplaceReportsPage() {
             <div className="grid gap-3 rounded-lg border border-border/50 p-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="custom-from">From</Label>
-                <input id="custom-from" type="date" value={customFrom} max={customTo} onChange={e => setCustomFrom(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                <input
+                  id="custom-from"
+                  type="date"
+                  value={customFrom}
+                  max={customTo}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  className="h-10 w-full rounded-md border border-input bg-card/70 px-3 py-2 text-sm backdrop-blur-md"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="custom-to">To</Label>
-                <input id="custom-to" type="date" value={customTo} min={customFrom} onChange={e => setCustomTo(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                <input
+                  id="custom-to"
+                  type="date"
+                  value={customTo}
+                  min={customFrom}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  className="h-10 w-full rounded-md border border-input bg-card/70 px-3 py-2 text-sm backdrop-blur-md"
+                />
               </div>
             </div>
           )}
@@ -179,7 +193,7 @@ export default function WorkplaceReportsPage() {
         <CardContent>
           <div className="max-h-80 overflow-auto rounded-lg border border-border/50">
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="sticky top-0 bg-background">
+              <thead className="sticky top-0 bg-card/80 backdrop-blur-md">
                 <tr className="border-b border-border/60 text-left">
                   <th className="px-4 py-3 font-medium">Employee</th>
                   <th className="px-4 py-3 font-medium">Tasks</th>

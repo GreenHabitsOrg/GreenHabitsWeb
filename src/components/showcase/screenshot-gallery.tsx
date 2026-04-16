@@ -60,7 +60,7 @@ export function ScreenshotGallery() {
                 alt={screenshot.alt}
                 width={768}
                 height={1664}
-                className="h-[380px] w-full object-cover object-top"
+                className="h-[240px] w-full object-cover object-top sm:h-[320px]"
               />
             </button>
           );
@@ -84,7 +84,7 @@ export function ScreenshotGallery() {
                 alt={screenshot.alt}
                 width={768}
                 height={1664}
-                className="h-[460px] w-full object-cover object-top"
+                className="h-[260px] w-full object-cover object-top sm:h-[380px]"
               />
             </button>
           );
