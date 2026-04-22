@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
 import { dashboardService } from "@/lib/services/dashboard-service";
-import { userService } from "@/lib/services/user-service";
+import { userService } from "@/lib/services/user-client-service";
 import {
   workplaceAlertsMock,
   workplaceOverviewMock,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
-import { userService } from "@/lib/services/user-service";
+import { userService } from "@/lib/services/user-client-service";
 import { downloadUserSustainabilityPdf } from "@/lib/services/pdf-export";
 import { DateRangePicker } from "@/components/dashboard/date-range-picker";
 import {

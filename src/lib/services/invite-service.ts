@@ -1,15 +1,5 @@
-import {
-  doc,
-  collection,
-  getDoc,
-  setDoc,
-  updateDoc,
-  query,
-  where,
-  getDocs,
-  serverTimestamp,
-} from "firebase/firestore";
-import { db } from "../firebase";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import type { BusinessInvite } from "@/types/types";
 
 const INVITE_TTL_DAYS = 7;
@@ -36,34 +26,43 @@ export async function createInvite(
   role: "employee" | "manager",
   actorUid: string
 ): Promise<{ inviteId: string; token: string }> {
+  const db = getAdminDb();
   const token = crypto.randomUUID();
   const tokenHash = await sha256Hex(token);
 
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + INVITE_TTL_DAYS);
 
-  const inviteRef = doc(collection(db, "businesses", businessId, "invites"));
+  const inviteRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("invites")
+    .doc();
 
-  await setDoc(inviteRef, {
+  await inviteRef.set({
     tokenHash,
     email,
     role,
     expiresAt,
     status: "pending",
     invitedBy: actorUid,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
   // Audit log
-  const auditRef = doc(collection(db, "businesses", businessId, "auditLog"));
-  await setDoc(auditRef, {
+  const auditRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("auditLog")
+    .doc();
+  await auditRef.set({
     action: "invite_created",
     inviteId: inviteRef.id,
     email,
     role,
     actorUid,
-    timestamp: serverTimestamp(),
+    timestamp: FieldValue.serverTimestamp(),
   });
 
   return { inviteId: inviteRef.id, token };
@@ -79,12 +78,15 @@ export async function acceptInviteForBusiness(
   businessId: string,
   uid: string
 ): Promise<void> {
+  const db = getAdminDb();
   const tokenHash = await sha256Hex(token);
 
   // Find invite by tokenHash
-  const invitesRef = collection(db, "businesses", businessId, "invites");
-  const q = query(invitesRef, where("tokenHash", "==", tokenHash));
-  const snapshot = await getDocs(q);
+  const invitesRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("invites");
+  const snapshot = await invitesRef.where("tokenHash", "==", tokenHash).get();
 
   if (snapshot.empty) {
     throw new Error("Invalid invite token.");
@@ -92,16 +94,17 @@ export async function acceptInviteForBusiness(
 
   const inviteDoc = snapshot.docs[0];
   const invite = { id: inviteDoc.id, ...inviteDoc.data() } as BusinessInvite & {
-    expiresAt: { toDate?: () => Date } | Date;
+    expiresAt: FirebaseFirestore.Timestamp | Date;
   };
 
   // Expiry check
   const expiresAt =
-    typeof (invite.expiresAt as { toDate?: () => Date }).toDate === "function"
-      ? (invite.expiresAt as { toDate: () => Date }).toDate()
-      : (invite.expiresAt as Date);
+    invite.expiresAt instanceof Date
+      ? invite.expiresAt
+      : (invite.expiresAt as FirebaseFirestore.Timestamp).toDate();
+
   if (expiresAt < new Date()) {
-    await updateDoc(inviteDoc.ref, { status: "expired", updatedAt: serverTimestamp() });
+    await inviteDoc.ref.update({ status: "expired", updatedAt: FieldValue.serverTimestamp() });
     throw new Error("Invite has expired.");
   }
 
@@ -110,37 +113,45 @@ export async function acceptInviteForBusiness(
   }
 
   // Create member doc
-  const memberRef = doc(db, "businesses", businessId, "members", uid);
-  await setDoc(memberRef, {
+  const memberRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("members")
+    .doc(uid);
+  await memberRef.set({
     uid,
     role: invite.role,
     status: "active",
-    joinedAt: serverTimestamp(),
+    joinedAt: FieldValue.serverTimestamp(),
     invitedBy: invite.invitedBy,
   });
 
   // Update user profile to link them to the business
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
+  const userRef = db.collection("users").doc(uid);
+  await userRef.update({
     businessId,
     role: invite.role,
-    updatedAt: serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
   // Mark invite accepted
-  await updateDoc(inviteDoc.ref, {
+  await inviteDoc.ref.update({
     status: "accepted",
     acceptedBy: uid,
-    updatedAt: serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
   // Audit log
-  const auditRef = doc(collection(db, "businesses", businessId, "auditLog"));
-  await setDoc(auditRef, {
+  const auditRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("auditLog")
+    .doc();
+  await auditRef.set({
     action: "invite_accepted",
     inviteId: inviteDoc.id,
     acceptedBy: uid,
-    timestamp: serverTimestamp(),
+    timestamp: FieldValue.serverTimestamp(),
   });
 }
 
@@ -152,22 +163,31 @@ export async function revokeInvite(
   businessId: string,
   actorUid: string
 ): Promise<void> {
-  const inviteRef = doc(db, "businesses", businessId, "invites", inviteId);
-  const snap = await getDoc(inviteRef);
+  const db = getAdminDb();
+  const inviteRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("invites")
+    .doc(inviteId);
+  const snap = await inviteRef.get();
 
-  if (!snap.exists()) throw new Error("Invite not found.");
+  if (!snap.exists) throw new Error("Invite not found.");
   if (snap.data()?.status !== "pending") throw new Error("Invite is no longer pending.");
 
-  await updateDoc(inviteRef, {
+  await inviteRef.update({
     status: "revoked",
-    updatedAt: serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
-  const auditRef = doc(collection(db, "businesses", businessId, "auditLog"));
-  await setDoc(auditRef, {
+  const auditRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("auditLog")
+    .doc();
+  await auditRef.set({
     action: "invite_revoked",
     inviteId,
     revokedBy: actorUid,
-    timestamp: serverTimestamp(),
+    timestamp: FieldValue.serverTimestamp(),
   });
 }

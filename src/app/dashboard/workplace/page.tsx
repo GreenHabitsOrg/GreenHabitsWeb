@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
-import { getWorkplaceOverview } from "@/lib/services/aggregation-service";
-import { createInvite } from "@/lib/services/invite-service";
 import { db } from "@/lib/firebase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -79,7 +77,25 @@ export default function WorkplaceOverviewPage() {
         return;
       }
       try {
-        const data = await getWorkplaceOverview(userProfile.businessId);
+        const idToken = await user?.getIdToken();
+        if (!idToken) {
+          throw new Error("Missing auth token");
+        }
+
+        const response = await fetch(
+          `/api/workplace/overview?businessId=${encodeURIComponent(userProfile.businessId)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch workplace overview");
+        }
+
+        const data = (await response.json()) as WorkplaceOverviewData;
         setOverview(data);
       } catch (err) {
         console.error("Failed to load workplace overview:", err);
@@ -91,7 +107,7 @@ export default function WorkplaceOverviewPage() {
       }
     }
     load();
-  }, [userProfile?.businessId, role]);
+  }, [user, userProfile?.businessId, role]);
 
   if (loading) {
     return (
@@ -175,7 +191,25 @@ export default function WorkplaceOverviewPage() {
         return;
       }
 
-      await createInvite(userProfile.businessId, targetUserData.email, "employee", user.uid);
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/workplace/invites", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          businessId: userProfile.businessId,
+          email: targetUserData.email,
+          role: "employee",
+        }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json()) as { error?: string };
+        throw new Error(body.error || "Failed to create invite");
+      }
+
       setInviteSuccess(`Invite sent to ${username}.`);
       setInviteUsername("");
     } catch (err) {

@@ -1,50 +1,60 @@
 import { userService } from '@/lib/services/user-service';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
-jest.mock('firebase/firestore', () => {
-  const actualFirestore = jest.requireActual('firebase/firestore');
-  return {
-    ...actualFirestore,
-    getFirestore: jest.fn(() => ({})),
-    doc: jest.fn(),
-    setDoc: jest.fn(),
-    getDoc: jest.fn(),
-    updateDoc: jest.fn(),
-    collection: jest.fn(),
-    query: jest.fn(),
-    where: jest.fn(),
-    getDocs: jest.fn(),
-    Timestamp: {
-      now: jest.fn(() => ({ toMillis: () => 1000 })),
-      fromDate: jest.fn((date) => ({ toMillis: () => date.getTime() }))
-    }
-  };
-});
+/**
+ * Mock firebase-admin: getAdminDb() returns a chainable Firestore mock.
+ */
+const mockGet = jest.fn();
+const mockSet = jest.fn().mockResolvedValue(undefined);
+const mockUpdate = jest.fn().mockResolvedValue(undefined);
 
-jest.mock('@/lib/firebase', () => ({
-  db: {},
+// FieldValue mock
+jest.mock('firebase-admin/firestore', () => ({
+  FieldValue: {
+    serverTimestamp: () => 'mock-server-ts',
+  },
 }));
 
-describe('User Service', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+function makeChain(): Record<string, unknown> {
+  const chain: Record<string, unknown> = { id: 'mock-id' };
+  chain.collection = jest.fn(() => chain);
+  chain.doc = jest.fn(() => chain);
+  chain.where = jest.fn(() => chain);
+  chain.orderBy = jest.fn(() => chain);
+  chain.get = mockGet;
+  chain.set = mockSet;
+  chain.update = mockUpdate;
+  return chain;
+}
 
+const mockDb = makeChain();
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => mockDb,
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (mockDb.collection as jest.Mock).mockReturnValue(mockDb);
+  (mockDb.doc as jest.Mock).mockReturnValue(mockDb);
+  (mockDb.where as jest.Mock).mockReturnValue(mockDb);
+  (mockDb.orderBy as jest.Mock).mockReturnValue(mockDb);
+});
+
+describe('User Service (Admin SDK)', () => {
   describe('getUserProfile', () => {
     it('returns null if user does not exist', async () => {
-      (getDoc as jest.Mock).mockResolvedValue({ exists: () => false });
-      
+      mockGet.mockResolvedValue({ exists: false });
+
       const profile = await userService.getUserProfile('non-existent-uid');
       expect(profile).toBeNull();
     });
 
     it('returns the profile data with uid from snap.id if it exists', async () => {
       const mockProfile = { displayName: 'John Doe', role: 'user' };
-      (doc as jest.Mock).mockReturnValue('mock-user-ref');
-      (getDoc as jest.Mock).mockResolvedValue({ 
-        exists: () => true, 
+      mockGet.mockResolvedValue({
+        exists: true,
         id: 'existing-uid',
-        data: () => mockProfile 
+        data: () => mockProfile,
       });
 
       const profile = await userService.getUserProfile('existing-uid');
@@ -54,17 +64,12 @@ describe('User Service', () => {
   });
 
   describe('updateUserProfile', () => {
-    it('calls updateDoc with correct arguments', async () => {
-      (doc as jest.Mock).mockImplementation((db, path, id) => `mock-doc-${path}-${id}`);
-      (updateDoc as jest.Mock).mockResolvedValue(undefined);
+    it('calls update with correct arguments including updatedAt', async () => {
+      await userService.updateUserProfile('user123', { displayName: 'New Name' });
 
-      await userService.updateUserProfile('user123', {
+      expect(mockUpdate).toHaveBeenCalledWith({
         displayName: 'New Name',
-      });
-
-      expect(updateDoc).toHaveBeenCalledWith('mock-doc-users-user123', {
-        displayName: 'New Name',
-        updatedAt: expect.any(Object),
+        updatedAt: 'mock-server-ts',
       });
     });
   });

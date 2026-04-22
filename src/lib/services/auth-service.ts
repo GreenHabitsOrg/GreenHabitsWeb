@@ -9,7 +9,7 @@ import {
   onAuthStateChanged,
   User,
 } from "firebase/auth";
-import { userService } from "./user-service";
+import { userService } from "./user-client-service";
 import type { UserRole } from "@/types/types";
 
 const googleProvider = new GoogleAuthProvider();
