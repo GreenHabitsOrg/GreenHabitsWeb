@@ -53,7 +53,7 @@ import {
   registerWithEmail,
 } from "@/lib/services/auth-service";
 import { businessService } from "@/lib/services/business-service";
-import { userService } from "@/lib/services/user-service";
+import { userService } from "@/lib/services/user-client-service";
 
 // --- CONFETTI LOGIC ---
 
@@ -260,10 +260,11 @@ interface GlassButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof glassButtonVariants> {
   contentClassName?: string;
+  buttonClassName?: string;
 }
 
 const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
-  ({ className, children, size, contentClassName, onClick, ...props }, ref) => {
+  ({ className, children, size, contentClassName, buttonClassName, onClick, ...props }, ref) => {
     const handleWrapperClick = (e: React.MouseEvent<HTMLDivElement>) => {
       const button = e.currentTarget.querySelector("button");
       if (button && e.target !== button) button.click();
@@ -275,7 +276,11 @@ const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
         onClick={handleWrapperClick}
       >
         <button
-          className={cn("glass-button relative z-10", glassButtonVariants({ size }))}
+          className={cn(
+            "glass-button relative z-10",
+            glassButtonVariants({ size }),
+            buttonClassName
+          )}
           ref={ref}
           onClick={onClick}
           {...props}
@@ -1045,6 +1050,7 @@ export function AuthComponent({
                               type="button"
                               onClick={() => setRole(option.value)}
                               size="sm"
+                              buttonClassName="w-full"
                               className={cn(
                                 "w-full",
                                 role === option.value
@@ -1052,7 +1058,7 @@ export function AuthComponent({
                                   : "opacity-90 hover:opacity-100"
                               )}
                               contentClassName={cn(
-                                "flex flex-col items-center gap-1.5 px-3 py-3",
+                                "flex w-full flex-col items-center gap-1.5 px-3 py-3 text-center",
                                 role === option.value
                                   ? "text-primary"
                                   : "text-muted-foreground hover:text-foreground"
