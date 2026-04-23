@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Toaster } from "@/components/ui/sonner";
+import { Providers } from "@/lib/context/providers";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,15 +29,48 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.__ENV__ = {
+                FIREBASE_API_KEY: "${process.env.FIREBASE_API_KEY || ''}",
+                FIREBASE_AUTH_DOMAIN: "${process.env.FIREBASE_AUTH_DOMAIN || ''}",
+                FIREBASE_PROJECT_ID: "${process.env.FIREBASE_PROJECT_ID || ''}",
+                FIREBASE_STORAGE_BUCKET: "${process.env.FIREBASE_STORAGE_BUCKET || ''}",
+                FIREBASE_MESSAGING_SENDER_ID: "${process.env.FIREBASE_MESSAGING_SENDER_ID || ''}",
+                FIREBASE_APP_ID: "${process.env.FIREBASE_APP_ID || ''}",
+              };
+            `,
+          }}
+        />
+
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased select-none`}
       >
-        <div className="flex min-h-screen flex-col">
-          <Navbar />
-          <main className="flex-grow">{children}</main>
-          <Footer />
-        </div>
-        <Toaster />
+        <Providers>
+          <div className="relative flex min-h-screen flex-col">
+            <div className="global-bg-effects" aria-hidden="true">
+              <div className="blob blob-1" />
+              <div className="blob blob-2" />
+              <div className="blob blob-3" />
+              <div className="blob blob-4" />
+              <div className="ring ring-1" />
+              <div className="ring ring-2" />
+              <div className="ring ring-3" />
+              <div className="sparkles" />
+            </div>
+            <Navbar />
+            <div className="site-header-spacer" aria-hidden="true" />
+
+            <div className="main-background relative z-10 flex-grow">
+              <main className="relative z-10">{children}</main>
+              <Footer />
+            </div>
+          </div>
+          <Toaster />
+        </Providers>
       </body>
     </html>
   );

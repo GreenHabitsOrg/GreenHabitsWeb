@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Leaf, CheckCircle, Gift, BarChart3, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BackgroundGradientAnimation } from "@/components/ui/background-gradient-animation";
+import { ScreenshotGallery } from "@/components/showcase/screenshot-gallery";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
-  CardContent,
 } from "@/components/ui/card";
 
 const features = [
@@ -30,72 +31,68 @@ const features = [
   },
   {
     icon: Trophy,
-    title: "Social Leaderboards",
+    title: "Achievements",
     description:
-      "Compete with friends, join community challenges, and climb the global sustainability rankings.",
+      "Unlock milestones as you stay consistent and build sustainable habits over time.",
   },
-];
-
-const stats = [
-  { value: "50K+", label: "Active Users" },
-  { value: "2M+", label: "Eco Actions Logged" },
-  { value: "500 Tons", label: "CO\u2082 Saved" },
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-green-50 to-background px-6 py-24 sm:py-32">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="mb-8 flex justify-center">
-            <div className="rounded-full bg-green-100 p-4">
-              <Leaf className="size-12 text-green-600" />
-            </div>
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-            Turn Green Habits into Real Rewards
+    <div className="min-h-screen bg-transparent text-foreground">
+      <section className="hero-forest relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24">
+        {/* Cute hoverable shapes (CSS only). They sit behind the hero text. */}
+        <div className="hero-shape hero-shape-1" aria-hidden="true" />
+        <div className="hero-shape hero-shape-2" aria-hidden="true" />
+        <div className="hero-shape hero-shape-3" aria-hidden="true" />
+        <div className="hero-shape hero-shape-4" aria-hidden="true" />
+
+        <div className="relative z-10 mx-auto max-w-5xl">
+          <h1 className="text-4xl font-semibold tracking-tight text-[#F5EFE6] sm:text-6xl">
+            Turn green habits into
+            <span className="hero-highlight block font-bold text-[#F5EFE6]">daily progress</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
-            GreenHabits gamifies sustainable living — track your eco-friendly
-            actions, earn points, compete with friends, and make a real
-            difference.
+          <p className="hero-muted mt-4 max-w-2xl text-lg">
+            A calm, rewarding experience that helps users stay consistent with
+            sustainable actions.
           </p>
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
             <Button
               asChild
               size="lg"
-              className="bg-green-600 text-white hover:bg-green-700"
+              className="rounded-3xl bg-primary px-8 text-primary-foreground hover:bg-primary/90"
             >
               <Link href="/download">Download Now</Link>
             </Button>
-            <Button asChild variant="outline" size="lg">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="rounded-3xl border-primary/40 bg-card text-primary hover:bg-secondary"
+            >
               <Link href="#features">Learn More</Link>
             </Button>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="px-6 py-24 sm:py-32">
+      <section id="features" className="px-6 py-12 sm:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Everything You Need to Live Sustainably
+          <div className="mx-auto max-w-2xl text-left sm:text-center">
+            <p className="text-lg font-semibold text-muted-foreground">🌍 FEATURE HIGHLIGHTS</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+              Showcase the core experiences from the GreenHabits app
             </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Powerful features designed to make sustainable living easy,
-              rewarding, and fun.
-            </p>
           </div>
           <div className="mx-auto mt-16 grid max-w-5xl gap-6 sm:grid-cols-2">
             {features.map((feature) => (
-              <Card key={feature.title} className="border-green-100">
+              <Card key={feature.title} className="rounded-4xl border-2 border-border/80 bg-card/90">
                 <CardHeader>
-                  <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-green-100">
-                    <feature.icon className="size-5 text-green-600" />
+                  <div className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-secondary">
+                    <feature.icon className="size-6 text-primary" />
                   </div>
-                  <CardTitle className="text-lg">{feature.title}</CardTitle>
+                  <CardTitle className="text-2xl">{feature.title}</CardTitle>
                   <CardDescription>{feature.description}</CardDescription>
                 </CardHeader>
               </Card>
@@ -104,39 +101,44 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Social Proof Section */}
-      <section className="bg-green-50 px-6 py-24 sm:py-32">
-        <div className="mx-auto max-w-6xl">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Join Our Growing Community
+      <section className="py-10 sm:py-16">
+        <BackgroundGradientAnimation
+          gradientBackgroundStart="#F5EFE6"
+          gradientBackgroundEnd="#F5EFE6"
+          firstColor="37, 89, 56"
+          secondColor="179, 146, 131"
+          thirdColor="197, 217, 208"
+          fourthColor="215, 178, 109"
+          fifthColor="104, 150, 126"
+          pointerColor="37, 89, 56"
+          size="95%"
+          blendingValue="soft-light"
+          containerClassName="h-auto w-full rounded-none border-0"
+          className="py-10 sm:py-16"
+        >
+          <div className="mx-auto max-w-6xl px-6">
+            <h2 className="text-4xl font-bold tracking-tight text-primary sm:text-5xl">
+              Growing GreenHabits community
             </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Thousands of people are already making a difference with
-              GreenHabits.
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Explore the mobile app experience through the latest showcase
+              screens.
             </p>
+
+            <div className="mt-10">
+              <ScreenshotGallery />
+            </div>
           </div>
-          <div className="mx-auto mt-16 grid max-w-4xl gap-8 sm:grid-cols-3">
-            {stats.map((stat) => (
-              <Card key={stat.label} className="text-center">
-                <CardContent className="pt-6">
-                  <p className="text-4xl font-bold text-green-600">
-                    {stat.value}
-                  </p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {stat.label}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
+        </BackgroundGradientAnimation>
       </section>
 
       {/* CTA Section */}
-      <section className="px-6 py-24 sm:py-32">
+      <section className="px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-4xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <div className="mb-4 flex justify-center">
+            <Leaf className="size-8 text-primary" />
+          </div>
+          <h2 className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">
             Ready to Make a Difference?
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
@@ -147,7 +149,7 @@ export default function Home() {
             <Button
               asChild
               size="lg"
-              className="bg-green-600 text-white hover:bg-green-700"
+              className="rounded-3xl bg-primary px-8 text-primary-foreground hover:bg-primary/90"
             >
               <Link href="/download">Download GreenHabits</Link>
             </Button>

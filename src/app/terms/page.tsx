@@ -3,22 +3,21 @@ import { Button } from "@/components/ui/button";
 
 export default function TermsOfServicePage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <section className="bg-gradient-to-b from-green-50 to-background px-6 py-24 sm:py-32">
-        <div className="mx-auto max-w-4xl text-center">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Terms of Service
-          </h1>
-          <p className="mt-4 text-muted-foreground">
-            Last updated: January 1, 2024
-          </p>
+    <div className="page-shell">
+      <section className="page-hero">
+        <div className="section-wrap">
+          <div className="mx-auto max-w-4xl text-center">
+            <p className="page-hero-kicker">LEGAL</p>
+            <h1 className="page-hero-title">Terms of Service</h1>
+            <p className="page-hero-lead">Last updated: January 1, 2024</p>
+          </div>
         </div>
       </section>
 
       {/* Content */}
-      <section className="px-6 py-16">
-        <div className="mx-auto max-w-4xl">
+      <section className="py-16">
+        <div className="section-wrap max-w-4xl">
+          <div className="fun-surface p-6 sm:p-10">
           <p className="mb-8 text-muted-foreground">
             Welcome to GreenHabits. These Terms of Service govern your use of
             the GreenHabits mobile application and related services. By
@@ -196,22 +195,21 @@ export default function TermsOfServicePage() {
               If you have any questions about these Terms of Service, please
               contact us:
             </p>
-            <Button
-              asChild
-              variant="link"
-              className="h-auto p-0 text-green-600"
-            >
+            <Button asChild variant="link" className="h-auto p-0 text-primary">
               <Link href="/contact">Contact the GreenHabits Team</Link>
             </Button>
+          </div>
           </div>
         </div>
       </section>
 
       {/* Back to Home */}
-      <section className="px-6 pb-16 text-center">
-        <Button asChild variant="outline">
-          <Link href="/">Back to Home</Link>
-        </Button>
+      <section className="pb-16 text-center">
+        <div className="section-wrap">
+          <Button asChild variant="outline" className="rounded-3xl">
+            <Link href="/">Back to Home</Link>
+          </Button>
+        </div>
       </section>
     </div>
   );
