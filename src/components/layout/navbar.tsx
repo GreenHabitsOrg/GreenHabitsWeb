@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -9,10 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/context/auth-context";
 import { logout } from "@/lib/services/auth-service";
 
-const navLinks = [
+const baseNavLinks = [
   { href: "/", label: "Home" },
   { href: "/download", label: "Download" },
-  { href: "/dashboard", label: "Dashboard" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];
@@ -22,6 +21,17 @@ export function Navbar() {
   const { user, userProfile } = useAuth();
   const pathname = usePathname();
   const isHome = pathname === "/";
+
+  const navLinks = useMemo(() => {
+    if (!user) return baseNavLinks;
+
+    return [
+      baseNavLinks[0],
+      baseNavLinks[1],
+      { href: "/dashboard", label: "Dashboard" },
+      ...baseNavLinks.slice(2),
+    ];
+  }, [user]);
 
   const handleLogout = async () => {
     try {
