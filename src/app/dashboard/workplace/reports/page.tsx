@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
-import { getWorkplaceOverview, getEmployeeTaskSummary } from "@/lib/services/aggregation-service";
 import { downloadBusinessEsgPdf } from "@/lib/services/pdf-export";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,7 @@ function getDateRange(preset: Preset, customFrom: string, customTo: string) {
 }
 
 export default function WorkplaceReportsPage() {
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
   const businessId = userProfile?.businessId ?? "";
   const companyName = "Organization"; // placeholder until business profile is loaded
 
@@ -55,21 +54,52 @@ export default function WorkplaceReportsPage() {
   }, [preset, start, end]);
 
   const fetchData = useCallback(async () => {
-    if (!businessId) return;
+    if (!businessId || !user) return;
     setLoading(true);
     try {
-      const [ov, emp] = await Promise.all([
-        getWorkplaceOverview(businessId),
-        getEmployeeTaskSummary(businessId, start, end, hideIdentities),
+      const idToken = await user.getIdToken();
+
+      const [overviewRes, summaryRes] = await Promise.all([
+        fetch(`/api/workplace/overview?businessId=${encodeURIComponent(businessId)}`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        }),
+        fetch(
+          `/api/workplace/reports/summary?businessId=${encodeURIComponent(businessId)}&startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}&hideIdentities=${hideIdentities}`,
+          {
+            headers: { Authorization: `Bearer ${idToken}` },
+          }
+        ),
       ]);
+
+      if (!overviewRes.ok) {
+        throw new Error("Failed to load workplace overview");
+      }
+
+      if (!summaryRes.ok) {
+        throw new Error("Failed to load workplace report summary");
+      }
+
+      const ov = (await overviewRes.json()) as WorkplaceOverviewData;
+      const summaryData = (await summaryRes.json()) as {
+        entries: Array<{
+          label: string;
+          co2SavedKg: number;
+          habitsCompleted: number;
+          date: string;
+          category: string;
+          task: string;
+          points: number;
+        }>;
+      };
+
       setOverview(ov);
-      setEntries(emp);
+      setEntries(summaryData.entries || []);
     } catch (err) {
       console.error("Failed to load workplace reports:", err);
     } finally {
       setLoading(false);
     }
-  }, [businessId, start, end, hideIdentities]);
+  }, [user, businessId, start, end, hideIdentities]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 

@@ -1,4 +1,4 @@
-import { userService } from "./user-service";
+import { userService } from "./user-client-service";
 import { businessService } from "./business-service";
 import {
   getFirstOfMonth,

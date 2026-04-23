@@ -3,48 +3,50 @@
  * The goal service is exported separately as `userGoalService` from user-service.
  */
 import { userGoalService } from '@/lib/services/user-service';
-import { getDocs, setDoc, deleteDoc, doc } from 'firebase/firestore';
 
-jest.mock('firebase/firestore', () => {
-  const actualFirestore = jest.requireActual('firebase/firestore');
-  return {
-    ...actualFirestore,
-    getFirestore: jest.fn(() => ({})),
-    doc: jest.fn((...args: unknown[]) => `mock-doc-${args.slice(1).join('-')}`),
-    setDoc: jest.fn(),
-    getDoc: jest.fn(),
-    updateDoc: jest.fn(),
-    deleteDoc: jest.fn(),
-    addDoc: jest.fn().mockResolvedValue({ id: 'new-goal-id' }),
-    collection: jest.fn((...args: unknown[]) => `mock-collection-${args.slice(1).join('-')}`),
-    query: jest.fn((...args: unknown[]) => args[0]),
-    where: jest.fn(),
-    getDocs: jest.fn(),
-    orderBy: jest.fn(),
-    serverTimestamp: jest.fn(() => 'mock-timestamp'),
-    Timestamp: {
-      now: jest.fn(() => ({ toMillis: () => 1000 })),
-      fromDate: jest.fn((date: Date) => ({ toMillis: () => date.getTime() }))
-    },
-  };
-});
+// ── Admin SDK mock ─────────────────────────────────────────────────────────────
+const mockGet = jest.fn();
+const mockSet = jest.fn().mockResolvedValue(undefined);
+const mockUpdate = jest.fn().mockResolvedValue(undefined);
+const mockDelete = jest.fn().mockResolvedValue(undefined);
 
-jest.mock('@/lib/firebase', () => ({
-  db: {},
+jest.mock('firebase-admin/firestore', () => ({
+  FieldValue: { serverTimestamp: () => 'mock-server-ts' },
 }));
 
-describe('User Goal Service', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+function makeChain(): Record<string, unknown> {
+  const chain: Record<string, unknown> = { id: 'new-goal-id' };
+  chain.collection = jest.fn(() => chain);
+  chain.doc = jest.fn(() => chain);
+  chain.get = mockGet;
+  chain.set = mockSet;
+  chain.update = mockUpdate;
+  chain.delete = mockDelete;
+  chain.where = jest.fn(() => chain);
+  chain.orderBy = jest.fn(() => chain);
+  return chain;
+}
 
+const mockDb = makeChain();
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => mockDb,
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (mockDb.collection as jest.Mock).mockReturnValue(mockDb);
+  (mockDb.doc as jest.Mock).mockReturnValue(mockDb);
+});
+
+describe('User Goal Service (Admin SDK)', () => {
   describe('getUserGoals', () => {
     it('returns an array of goals with ids', async () => {
-      const mockGoals = [
+      const mockGoalDocs = [
         { id: 'g1', data: () => ({ title: 'Reduce CO2', target: 100, progress: 50 }) },
         { id: 'g2', data: () => ({ title: 'Save Water', target: 200, progress: 80 }) },
       ];
-      (getDocs as jest.Mock).mockResolvedValue({ docs: mockGoals });
+      mockGet.mockResolvedValue({ docs: mockGoalDocs });
 
       const goals = await userGoalService.getUserGoals('user123');
 
@@ -55,7 +57,7 @@ describe('User Goal Service', () => {
     });
 
     it('returns empty array when no goals exist', async () => {
-      (getDocs as jest.Mock).mockResolvedValue({ docs: [] });
+      mockGet.mockResolvedValue({ docs: [] });
 
       const goals = await userGoalService.getUserGoals('user123');
       expect(goals).toEqual([]);
@@ -64,12 +66,6 @@ describe('User Goal Service', () => {
 
   describe('createUserGoal', () => {
     it('creates a new goal and returns its ID', async () => {
-      (setDoc as jest.Mock).mockResolvedValue(undefined);
-      (doc as jest.Mock).mockImplementation((...args: unknown[]) => {
-        if (args.length === 1) return { id: 'new-goal-id' }; // doc(collection(...))
-        return `mock-doc-${args.slice(1).join('-')}`;
-      });
-
       const goalData = {
         title: 'Plant Trees',
         category: 'waste',
@@ -82,18 +78,17 @@ describe('User Goal Service', () => {
 
       const goalId = await userGoalService.createUserGoal('user123', goalData);
 
-      expect(setDoc).toHaveBeenCalled();
+      expect(mockSet).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Plant Trees', category: 'waste', progress: 0 })
+      );
       expect(goalId).toBe('new-goal-id');
     });
   });
 
   describe('deleteUserGoal', () => {
-    it('calls deleteDoc with correct reference', async () => {
-      (deleteDoc as jest.Mock).mockResolvedValue(undefined);
-
+    it('calls delete with correct reference', async () => {
       await userGoalService.deleteUserGoal('user123', 'goal-1');
-
-      expect(deleteDoc).toHaveBeenCalled();
+      expect(mockDelete).toHaveBeenCalled();
     });
   });
 });

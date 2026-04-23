@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/context/auth-context";
-import { userService } from "@/lib/services/user-service";
+import { userService } from "@/lib/services/user-client-service";
 import {
   Card,
   CardContent,

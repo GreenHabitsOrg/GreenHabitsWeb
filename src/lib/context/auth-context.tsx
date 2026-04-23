@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { User } from "firebase/auth";
 import { onAuthChange } from "../services/auth-service";
-import { userService } from "../services/user-service";
+import { userService } from "../services/user-client-service";
 import type { UserProfile, UserRole } from "@/types/types";
 
 interface AuthContextType {

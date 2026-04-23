@@ -1,5 +1,12 @@
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase";
+import { getAdminDb } from "@/lib/firebase-admin";
+
+/**
+ * Server-side authorization helpers using Firebase Admin Firestore.
+ *
+ * Admin Firestore bypasses security rules — these helpers are authoritative
+ * and safe to use in API routes/server actions. Do NOT import this file
+ * from client components.
+ */
 
 /**
  * Verify that a user is the owner or admin of a business.
@@ -8,23 +15,28 @@ export async function verifyBusinessAdmin(
   uid: string,
   businessId: string
 ): Promise<boolean> {
-  const bizRef = doc(db, "businesses", businessId);
-  const snap = await getDoc(bizRef);
-  if (!snap.exists()) return false;
-  const data = snap.data();
+  const db = getAdminDb();
+  const snap = await db.collection("businesses").doc(businessId).get();
+  if (!snap.exists) return false;
+  const data = snap.data()!;
   return data.ownerId === uid || data.adminId === uid;
 }
 
 /**
- * Verify that a user is a member of a business (via the members subcollection).
+ * Verify that a user is an active member of a business (via the members subcollection).
  */
 export async function verifyBusinessMembership(
   uid: string,
   businessId: string
 ): Promise<boolean> {
-  const memberRef = doc(db, "businesses", businessId, "members", uid);
-  const snap = await getDoc(memberRef);
-  return snap.exists() && snap.data()?.status === "active";
+  const db = getAdminDb();
+  const snap = await db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("members")
+    .doc(uid)
+    .get();
+  return snap.exists && snap.data()?.status === "active";
 }
 
 /**
