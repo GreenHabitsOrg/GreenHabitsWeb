@@ -1,13 +1,4 @@
-import {
-  doc,
-  collection,
-  getDoc,
-  getDocs,
-  query,
-  orderBy,
-  limit,
-} from "firebase/firestore";
-import { db } from "../firebase";
+import { getAdminDb } from "@/lib/firebase-admin";
 import {
   workplaceOverviewMock,
   scopeEmissionsMock,
@@ -34,10 +25,15 @@ export async function getWorkplaceOverview(
   businessId: string
 ): Promise<WorkplaceOverviewData> {
   try {
+    const db = getAdminDb();
+
     // If the business has no members/employees yet, return an explicit empty overview.
     // This keeps workplace dashboards visible for business profiles while showing empty data.
-    const membersRef = collection(db, "businesses", businessId, "members");
-    const membersSnap = await getDocs(membersRef);
+    const membersSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("members")
+      .get();
 
     let hasActiveMembers = false;
     if (!membersSnap.empty) {
@@ -46,8 +42,11 @@ export async function getWorkplaceOverview(
 
     let hasLegacyEmployees = false;
     if (!hasActiveMembers) {
-      const legacyEmployeesRef = collection(db, "businesses", businessId, "employees");
-      const legacyEmployeesSnap = await getDocs(legacyEmployeesRef);
+      const legacyEmployeesSnap = await db
+        .collection("businesses")
+        .doc(businessId)
+        .collection("employees")
+        .get();
       hasLegacyEmployees = !legacyEmployeesSnap.empty;
     }
 
@@ -56,20 +55,35 @@ export async function getWorkplaceOverview(
     }
 
     // Attempt to read the latest ESG metrics period
-    const esgRef = collection(db, "businesses", businessId, "esgMetrics");
-    const esgQuery = query(esgRef, orderBy("updatedAt", "desc"), limit(1));
-    const esgSnap = await getDocs(esgQuery);
+    const esgSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("esgMetrics")
+      .orderBy("updatedAt", "desc")
+      .limit(1)
+      .get();
 
-    const resourceRef = collection(db, "businesses", businessId, "resourceMetrics");
-    const resourceQuery = query(resourceRef, orderBy("updatedAt", "desc"), limit(1));
-    const resourceSnap = await getDocs(resourceQuery);
+    const resourceSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("resourceMetrics")
+      .orderBy("updatedAt", "desc")
+      .limit(1)
+      .get();
 
-    const targetsRef = collection(db, "businesses", businessId, "targets");
-    const targetsSnap = await getDocs(targetsRef);
+    const targetsSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("targets")
+      .get();
 
-    const alertsRef = collection(db, "businesses", businessId, "alerts");
-    const alertsQuery = query(alertsRef, orderBy("raisedAt", "desc"), limit(10));
-    const alertsSnap = await getDocs(alertsQuery);
+    const alertsSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("alerts")
+      .orderBy("raisedAt", "desc")
+      .limit(10)
+      .get();
 
     // If no real data — fall back to mock
     if (esgSnap.empty && resourceSnap.empty) {
@@ -187,9 +201,14 @@ export async function getEmployeeTaskSummary(
   endDate: string,
   hideIdentities: boolean
 ): Promise<EmployeeSummaryEntry[]> {
+  const db = getAdminDb();
+
   // Prefer members subcollection for role-segmented data; fallback to legacy employees
-  const membersRef = collection(db, "businesses", businessId, "members");
-  const membersSnap = await getDocs(membersRef);
+  const membersSnap = await db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("members")
+    .get();
 
   let employeeUids: Array<{ uid: string; displayName: string }> = [];
 
@@ -200,18 +219,20 @@ export async function getEmployeeTaskSummary(
         .filter((d) => d.data().status === "active")
         .map(async (memberDoc) => {
           const uid = memberDoc.id;
-          const userRef = doc(db, "users", uid);
-          const userSnap = await getDoc(userRef);
-          const displayName = userSnap.exists()
-            ? userSnap.data().displayName || uid
+          const userSnap = await db.collection("users").doc(uid).get();
+          const displayName = userSnap.exists
+            ? userSnap.data()?.displayName || uid
             : uid;
           employeeUids.push({ uid, displayName });
         })
     );
   } else {
     // Legacy path: employees subcollection
-    const empRef = collection(db, "businesses", businessId, "employees");
-    const empSnap = await getDocs(empRef);
+    const empSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("employees")
+      .get();
     employeeUids = empSnap.docs.map((d) => ({
       uid: d.data().userId as string,
       displayName: d.data().displayName as string,
@@ -221,8 +242,7 @@ export async function getEmployeeTaskSummary(
   if (employeeUids.length === 0) return [];
 
   // Fetch task catalog for CO2 values
-  const tasksRef = collection(db, "tasks");
-  const tasksSnap = await getDocs(tasksRef);
+  const tasksSnap = await db.collection("tasks").get();
   const taskCache = new Map<string, { co2: number; points: number; title: string; category: string }>();
   tasksSnap.forEach((d) => {
     taskCache.set(d.id, {
@@ -237,12 +257,12 @@ export async function getEmployeeTaskSummary(
 
   await Promise.all(
     employeeUids.map(async (emp, idx) => {
-      const completionsRef = collection(db, "users", emp.uid, "taskCompletions");
-      const q = query(
-        completionsRef,
-        orderBy("date", "desc")
-      );
-      const completionsSnap = await getDocs(q);
+      const completionsSnap = await db
+        .collection("users")
+        .doc(emp.uid)
+        .collection("taskCompletions")
+        .orderBy("date", "desc")
+        .get();
 
       const label = hideIdentities
         ? `Employee ${String(idx + 1).padStart(3, "0")}`

@@ -1,24 +1,41 @@
 import { createInvite, revokeInvite } from '@/lib/services/invite-service';
-import { setDoc, updateDoc, getDoc } from 'firebase/firestore';
 import { TextEncoder } from 'util';
 global.TextEncoder = TextEncoder as unknown as typeof global.TextEncoder;
 
-jest.mock('firebase/firestore', () => ({
-  ...jest.requireActual('firebase/firestore'),
-  doc: jest.fn(() => ({ id: 'invite-id-123' })),
-  collection: jest.fn(),
-  setDoc: jest.fn(),
-  updateDoc: jest.fn(),
-  getDoc: jest.fn(),
-  getDocs: jest.fn(),
-  query: jest.fn(),
-  where: jest.fn(),
-  serverTimestamp: jest.fn(() => 'mock-ts'),
+/**
+ * Mock firebase-admin: getAdminDb() returns a chainable Firestore mock.
+ * The chain supports .collection().doc().collection().doc().set()/update()/get()
+ */
+const mockSet = jest.fn().mockResolvedValue(undefined);
+const mockUpdate = jest.fn().mockResolvedValue(undefined);
+const mockGet = jest.fn();
+
+// FieldValue mock
+jest.mock('firebase-admin/firestore', () => ({
+  FieldValue: {
+    serverTimestamp: () => 'mock-server-ts',
+  },
 }));
 
-jest.mock('@/lib/firebase', () => ({ db: {} }));
+function makeChain(): Record<string, unknown> {
+  const chain: Record<string, unknown> = {
+    id: 'mock-doc-id',
+  };
+  chain.collection = jest.fn(() => chain);
+  chain.doc = jest.fn(() => chain);
+  chain.set = mockSet;
+  chain.update = mockUpdate;
+  chain.get = mockGet;
+  return chain;
+}
 
-// Crypto mock for test environment (jest runs in jsdom which has crypto)
+const mockDb = makeChain();
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => mockDb,
+}));
+
+// Crypto mock for test environment
 Object.defineProperty(global, 'crypto', {
   value: {
     randomUUID: () => 'test-uuid-1234-5678-abcd-efgh',
@@ -32,26 +49,24 @@ Object.defineProperty(global, 'crypto', {
   writable: true,
 });
 
-const mockSetDoc = setDoc as jest.Mock;
-const mockUpdateDoc = updateDoc as jest.Mock;
-const mockGetDoc = getDoc as jest.Mock;
+beforeEach(() => {
+  jest.clearAllMocks();
+  (mockDb.collection as jest.Mock).mockReturnValue(mockDb);
+  (mockDb.doc as jest.Mock).mockReturnValue(mockDb);
+});
 
-beforeEach(() => jest.clearAllMocks());
-
-describe('invite-service', () => {
+describe('invite-service (Admin SDK)', () => {
   describe('createInvite', () => {
     it('creates invite doc with hashed token and returns inviteId + token', async () => {
-      mockSetDoc.mockResolvedValue(undefined);
-
       const result = await createInvite('biz-1', 'emp@example.com', 'employee', 'admin-uid');
 
       expect(result).toHaveProperty('token');
       expect(result).toHaveProperty('inviteId');
 
-      // Should have called setDoc for the invite and the audit log
-      expect(mockSetDoc).toHaveBeenCalledTimes(2);
+      // Should have called set() for the invite doc and the audit log
+      expect(mockSet).toHaveBeenCalledTimes(2);
 
-      const inviteCall = mockSetDoc.mock.calls[0][1];
+      const inviteCall = mockSet.mock.calls[0][0];
       expect(inviteCall.email).toBe('emp@example.com');
       expect(inviteCall.role).toBe('employee');
       expect(inviteCall.status).toBe('pending');
@@ -63,30 +78,30 @@ describe('invite-service', () => {
 
   describe('revokeInvite', () => {
     it('sets invite status to revoked and writes audit log', async () => {
-      mockGetDoc.mockResolvedValue({
-        exists: () => true,
+      mockGet.mockResolvedValue({
+        exists: true,
         data: () => ({ status: 'pending' }),
-        ref: { id: 'invite-id-123' },
+        ref: {
+          update: mockUpdate,
+          id: 'invite-id-123',
+        },
       });
-      mockUpdateDoc.mockResolvedValue(undefined);
-      mockSetDoc.mockResolvedValue(undefined);
 
       await revokeInvite('invite-id-123', 'biz-1', 'admin-uid');
 
-      expect(mockUpdateDoc).toHaveBeenCalledWith(
-        expect.anything(),
+      expect(mockUpdate).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'revoked' })
       );
     });
 
     it('throws if invite does not exist', async () => {
-      mockGetDoc.mockResolvedValue({ exists: () => false });
+      mockGet.mockResolvedValue({ exists: false });
       await expect(revokeInvite('bad-id', 'biz-1', 'admin-uid')).rejects.toThrow('Invite not found');
     });
 
     it('throws if invite is not pending', async () => {
-      mockGetDoc.mockResolvedValue({
-        exists: () => true,
+      mockGet.mockResolvedValue({
+        exists: true,
         data: () => ({ status: 'accepted' }),
         ref: {},
       });

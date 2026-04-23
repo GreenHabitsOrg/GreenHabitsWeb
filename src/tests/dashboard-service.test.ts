@@ -18,7 +18,7 @@ jest.mock('@/lib/firebase', () => ({
   db: {},
 }));
 
-jest.mock('@/lib/services/user-service', () => ({
+jest.mock('@/lib/services/user-client-service', () => ({
   userService: {
     getUserDashboardStats: jest.fn().mockResolvedValue({
       totalCO2: 50,
