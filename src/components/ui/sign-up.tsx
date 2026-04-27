@@ -296,91 +296,6 @@ const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
 );
 GlassButton.displayName = "GlassButton";
 
-// --- THEME-AWARE SVG GRADIENT BACKGROUND WITH SUBTLE ANIMATION ---
-
-const GradientBackground = () => (
-  <>
-    <style>
-      {`@keyframes float1 { 0% { transform: translate(0, 0); } 50% { transform: translate(-10px, 10px); } 100% { transform: translate(0, 0); } }
-        @keyframes float2 { 0% { transform: translate(0, 0); } 50% { transform: translate(10px, -10px); } 100% { transform: translate(0, 0); } }`}
-    </style>
-    <svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 800 600"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      preserveAspectRatio="xMidYMid slice"
-      className="absolute top-0 left-0 w-full h-full"
-    >
-      <defs>
-        <linearGradient id="rev_grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style={{ stopColor: "var(--color-primary)", stopOpacity: 0.8 }} />
-          <stop offset="100%" style={{ stopColor: "var(--color-chart-3)", stopOpacity: 0.6 }} />
-        </linearGradient>
-        <linearGradient id="rev_grad2" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style={{ stopColor: "var(--color-chart-4)", stopOpacity: 0.9 }} />
-          <stop offset="50%" style={{ stopColor: "var(--color-secondary)", stopOpacity: 0.7 }} />
-          <stop offset="100%" style={{ stopColor: "var(--color-chart-1)", stopOpacity: 0.6 }} />
-        </linearGradient>
-        <radialGradient id="rev_grad3" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" style={{ stopColor: "var(--color-destructive)", stopOpacity: 0.8 }} />
-          <stop offset="100%" style={{ stopColor: "var(--color-chart-5)", stopOpacity: 0.4 }} />
-        </radialGradient>
-        <filter id="rev_blur1" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="35" />
-        </filter>
-        <filter id="rev_blur2" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="25" />
-        </filter>
-        <filter id="rev_blur3" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="45" />
-        </filter>
-      </defs>
-      <g style={{ animation: "float1 20s ease-in-out infinite" }}>
-        <ellipse
-          cx="200"
-          cy="500"
-          rx="250"
-          ry="180"
-          fill="url(#rev_grad1)"
-          filter="url(#rev_blur1)"
-          transform="rotate(-30 200 500)"
-        />
-        <rect
-          x="500"
-          y="100"
-          width="300"
-          height="250"
-          rx="80"
-          fill="url(#rev_grad2)"
-          filter="url(#rev_blur2)"
-          transform="rotate(15 650 225)"
-        />
-      </g>
-      <g style={{ animation: "float2 25s ease-in-out infinite" }}>
-        <circle
-          cx="650"
-          cy="450"
-          r="150"
-          fill="url(#rev_grad3)"
-          filter="url(#rev_blur3)"
-          opacity="0.7"
-        />
-        <ellipse
-          cx="50"
-          cy="150"
-          rx="180"
-          ry="120"
-          fill="var(--color-accent)"
-          filter="url(#rev_blur2)"
-          opacity="0.8"
-        />
-      </g>
-    </svg>
-  </>
-);
-
 // --- CHILD COMPONENTS ---
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -478,6 +393,7 @@ export function AuthComponent({
 
   const [role, setRole] = useState<UserRole>("user");
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
   const [companyName, setCompanyName] = useState("");
 
   const [email, setEmail] = useState("");
@@ -487,10 +403,6 @@ export function AuthComponent({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [authStep, setAuthStep] = useState<
-    "email" | "password" | "confirmPassword"
-  >(mode === "login" ? "password" : "email");
-
   const [modalStatus, setModalStatus] = useState<
     "closed" | "loading" | "error" | "success"
   >("closed");
@@ -499,12 +411,13 @@ export function AuthComponent({
 
   const confettiRef = useRef<ConfettiRef>(null);
 
-  const passwordInputRef = useRef<HTMLInputElement>(null);
-  const confirmPasswordInputRef = useRef<HTMLInputElement>(null);
-
   const isEmailValid = /\S+@\S+\.\S+/.test(email);
   const isPasswordValid = password.length >= 6;
   const isConfirmPasswordValid = confirmPassword.length >= 6;
+
+  useEffect(() => {
+    if (role !== "user" && username) setUsername("");
+  }, [role, username]);
 
   const fireSideCanons = () => {
     const fire = confettiRef.current?.fire;
@@ -530,76 +443,6 @@ export function AuthComponent({
   const closeModal = () => {
     setModalStatus("closed");
     setModalErrorMessage("");
-  };
-
-  const validateEmailStep = () => {
-    setInlineError("");
-
-    if (authStep === "email") {
-      if (mode === "register") {
-        if (!displayName.trim()) {
-          setInlineError("Full name is required");
-          return false;
-        }
-        if (role === "business" && !companyName.trim()) {
-          setInlineError("Company name is required for business accounts");
-          return false;
-        }
-      }
-      if (!isEmailValid) {
-        setInlineError("Please enter a valid email");
-        return false;
-      }
-
-      setAuthStep("password");
-      return true;
-    }
-
-    return true;
-  };
-
-  const handleProgressStep = () => {
-    if (mode === "login") return;
-
-    if (authStep === "email") {
-      validateEmailStep();
-      return;
-    }
-
-    if (authStep === "password") {
-      if (!isPasswordValid) {
-        setInlineError("Password must be at least 6 characters");
-        return;
-      }
-
-      if (mode === "register") {
-        setAuthStep("confirmPassword");
-      }
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      if (mode === "login") return;
-
-      e.preventDefault();
-      handleProgressStep();
-    }
-  };
-
-  const handleGoBack = () => {
-    if (mode === "login") return;
-
-    setInlineError("");
-    if (authStep === "confirmPassword") {
-      setAuthStep("password");
-      setConfirmPassword("");
-      return;
-    }
-
-    if (authStep === "password") {
-      setAuthStep("email");
-    }
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -637,22 +480,32 @@ export function AuthComponent({
     e.preventDefault();
 
     if (mode !== "register") return;
-    if (modalStatus !== "closed" || authStep !== "confirmPassword") return;
+    if (modalStatus !== "closed") return;
 
     setInlineError("");
-
-    if (password !== confirmPassword) {
-      openError("Passwords do not match");
-      return;
-    }
 
     if (!isPasswordValid) {
       openError("Password must be at least 6 characters");
       return;
     }
 
+    if (!isConfirmPasswordValid) {
+      openError("Please confirm your password");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      openError("Passwords do not match");
+      return;
+    }
+
     if (!displayName.trim()) {
       openError("Full name is required");
+      return;
+    }
+
+    if (role === "user" && !username.trim()) {
+      openError("Username is required for personal accounts");
       return;
     }
 
@@ -670,6 +523,12 @@ export function AuthComponent({
 
     try {
       const user = await registerWithEmail(email, password, displayName.trim(), role);
+
+      if (role === "user") {
+        await userService.updateUserProfile(user.uid, {
+          username: username.trim(),
+        });
+      }
 
       if (role === "business") {
         await businessService.createBusiness(user.uid, {
@@ -702,6 +561,11 @@ export function AuthComponent({
         return;
       }
 
+      if (role === "user" && !username.trim()) {
+        setInlineError("Username is required for personal accounts");
+        return;
+      }
+
       if (role === "business" && !companyName.trim()) {
         setInlineError("Company name is required for business accounts");
         return;
@@ -718,6 +582,7 @@ export function AuthComponent({
         await userService.updateUserProfile(user.uid, {
           displayName: displayName.trim(),
           role,
+          ...(role === "user" ? { username: username.trim() } : {}),
         });
 
         if (role === "business") {
@@ -742,14 +607,6 @@ export function AuthComponent({
       openError(errorMessage);
     }
   };
-
-  useEffect(() => {
-    if (authStep === "password") {
-      window.setTimeout(() => passwordInputRef.current?.focus(), 200);
-    } else if (authStep === "confirmPassword") {
-      window.setTimeout(() => confirmPasswordInputRef.current?.focus(), 200);
-    }
-  }, [authStep]);
 
   // --- Modal ---
 
@@ -823,7 +680,7 @@ export function AuthComponent({
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-var(--site-header-h))] w-full flex-col bg-background">
+    <div className="relative flex min-h-[calc(100svh-var(--site-header-h))] w-full flex-col bg-transparent">
       <style>{`
           input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none !important; }
           input[type="password"]::-webkit-credentials-auto-fill-button, input[type="password"]::-webkit-strong-password-auto-fill-button { display: none !important; }
@@ -862,7 +719,7 @@ export function AuthComponent({
           }
 
           .glass-input-wrap { position: relative; z-index: 2; transform-style: preserve-3d; border-radius: 9999px; }
-          .glass-input { display: flex; position: relative; width: 100%; align-items: center; gap: 0.5rem; border-radius: 9999px; padding: 0.25rem; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(clamp(1px, 0.125em, 4px)); transition: all 400ms cubic-bezier(0.25, 1, 0.5, 1); background: linear-gradient(-75deg, oklch(from var(--background) l c h / 5%), oklch(from var(--background) l c h / 20%), oklch(from var(--background) l c h / 5%)); box-shadow: inset 0 0.125em 0.125em oklch(from var(--foreground) l c h / 5%), inset 0 -0.125em 0.125em oklch(from var(--background) l c h / 50%), 0 0.25em 0.125em -0.125em oklch(from var(--foreground) l c h / 20%), 0 0 0.1em 0.25em inset oklch(from var(--background) l c h / 20%), 0 0 0 0 oklch(from var(--background) l c h); }
+          .glass-input { display: flex; position: relative; width: 100%; height: 56px; align-items: center; gap: 0.5rem; border-radius: 9999px; padding: 0.25rem; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(clamp(1px, 0.125em, 4px)); transition: all 400ms cubic-bezier(0.25, 1, 0.5, 1); background: linear-gradient(-75deg, oklch(from var(--background) l c h / 5%), oklch(from var(--background) l c h / 20%), oklch(from var(--background) l c h / 5%)); box-shadow: inset 0 0.125em 0.125em oklch(from var(--foreground) l c h / 5%), inset 0 -0.125em 0.125em oklch(from var(--background) l c h / 50%), 0 0.25em 0.125em -0.125em oklch(from var(--foreground) l c h / 20%), 0 0 0.1em 0.25em inset oklch(from var(--background) l c h / 20%), 0 0 0 0 oklch(from var(--background) l c h); }
           .glass-input-wrap:focus-within .glass-input { backdrop-filter: blur(0.01em); box-shadow: inset 0 0.125em 0.125em oklch(from var(--foreground) l c h / 5%), inset 0 -0.125em 0.125em oklch(from var(--background) l c h / 50%), 0 0.15em 0.05em -0.1em oklch(from var(--foreground) l c h / 25%), 0 0 0.05em 0.1em inset oklch(from var(--background) l c h / 50%), 0 0 0 0 oklch(from var(--background) l c h); }
           .glass-input::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 9999px; width: calc(100% + clamp(1px, 0.0625em, 4px)); height: calc(100% + clamp(1px, 0.0625em, 4px)); top: calc(0% - clamp(1px, 0.0625em, 4px) / 2); left: calc(0% - clamp(1px, 0.0625em, 4px) / 2); padding: clamp(1px, 0.0625em, 4px); box-sizing: border-box; background: conic-gradient(from var(--angle-1) at 50% 50%, oklch(from var(--foreground) l c h / 50%) 0%, transparent 5% 40%, oklch(from var(--foreground) l c h / 50%) 50%, transparent 60% 95%, oklch(from var(--foreground) l c h / 50%) 100%), linear-gradient(180deg, oklch(from var(--background) l c h / 50%), oklch(from var(--background) l c h / 50%)); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; transition: all 400ms cubic-bezier(0.25, 1, 0.5, 1), --angle-1 500ms ease; box-shadow: inset 0 0 0 calc(clamp(1px, 0.0625em, 4px) / 2) oklch(from var(--background) l c h / 50%); pointer-events: none; }
           .glass-input-wrap:focus-within .glass-input::after { --angle-1: -125deg; }
@@ -870,10 +727,6 @@ export function AuthComponent({
           .glass-input-text-area::after { content: ""; display: block; position: absolute; width: calc(100% - clamp(1px, 0.0625em, 4px)); height: calc(100% - clamp(1px, 0.0625em, 4px)); top: calc(0% + clamp(1px, 0.0625em, 4px) / 2); left: calc(0% + clamp(1px, 0.0625em, 4px) / 2); box-sizing: border-box; border-radius: 9999px; overflow: clip; background: linear-gradient(var(--angle-2), transparent 0%, oklch(from var(--background) l c h / 50%) 40% 50%, transparent 55%); z-index: 3; mix-blend-mode: screen; pointer-events: none; background-size: 200% 200%; background-position: 0% 50%; transition: background-position calc(400ms * 1.25) cubic-bezier(0.25, 1, 0.5, 1), --angle-2 calc(400ms * 1.25) cubic-bezier(0.25, 1, 0.5, 1); }
           .glass-input-wrap:focus-within .glass-input-text-area::after { background-position: 25% 50%; }
       `}</style>
-
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <GradientBackground />
-      </div>
 
       {mode === "register" && (
         <Confetti
@@ -887,7 +740,7 @@ export function AuthComponent({
 
       <div
         className={cn(
-          "relative z-10 flex h-full w-full flex-1 items-center justify-center overflow-hidden bg-card/60",
+          "relative z-10 flex h-full w-full flex-1 items-center justify-center overflow-hidden bg-transparent",
           "px-4 py-12"
         )}
       >
@@ -906,19 +759,19 @@ export function AuthComponent({
             {mode === "login" && (
               <motion.div
                 key="login-content"
-                initial={{ y: 6, opacity: 0 }}
+                initial={false}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className="flex w-full flex-col items-center gap-4"
               >
-                <BlurFade delay={0.1} className="w-full">
+                <div className="w-full">
                   <div className="text-center">
                     <p className="whitespace-nowrap font-sans text-4xl font-light tracking-tight text-foreground sm:text-5xl">
                       Welcome back
                     </p>
                   </div>
-                </BlurFade>
+                </div>
 
                 <form onSubmit={handleLoginSubmit} className="w-full space-y-4">
                   <BlurFade delay={0.2} className="w-full">
@@ -959,7 +812,6 @@ export function AuthComponent({
                           </button>
                         </div>
                         <input
-                          ref={passwordInputRef}
                           type={showPassword ? "text" : "password"}
                           placeholder="Password"
                           value={password}
@@ -1018,9 +870,9 @@ export function AuthComponent({
               </motion.div>
             )}
 
-            {mode === "register" && authStep === "email" && (
+            {mode === "register" && (
               <motion.div
-                key="email-content"
+                key="register-content"
                 initial={{ y: 6, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -1030,147 +882,200 @@ export function AuthComponent({
                 <BlurFade delay={0.1} className="w-full">
                   <div className="text-center">
                     <p className="whitespace-nowrap font-sans text-4xl font-light tracking-tight text-foreground sm:text-5xl">
-                      {mode === "register" ? "Create your account" : "Welcome back"}
+                      Create your account
                     </p>
                   </div>
                 </BlurFade>
 
-                {mode === "register" && (
-                  <>
-                    {/* Account type selector (kept from the existing sign-up page) */}
-                    <BlurFade delay={0.18} className="w-full">
-                      <div className="w-full space-y-2">
-                        <p className="text-center text-sm font-medium text-muted-foreground">
-                          Account type
-                        </p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {roleOptions.map((option) => (
-                            <GlassButton
-                              key={option.value}
-                              type="button"
-                              onClick={() => setRole(option.value)}
-                              size="sm"
-                              buttonClassName="w-full"
-                              className={cn(
-                                "w-full",
-                                role === option.value
-                                  ? "ring-2 ring-primary/50"
-                                  : "opacity-90 hover:opacity-100"
-                              )}
-                              contentClassName={cn(
-                                "flex w-full flex-col items-center gap-1.5 px-3 py-3 text-center",
-                                role === option.value
-                                  ? "text-primary"
-                                  : "text-muted-foreground hover:text-foreground"
-                              )}
-                            >
-                              <option.icon className="h-5 w-5" />
-                              <span className="text-xs font-semibold">{option.label}</span>
-                            </GlassButton>
-                          ))}
+                <BlurFade delay={0.18} className="w-full">
+                  <div className="w-full space-y-2">
+                    <p className="text-center text-sm font-medium text-muted-foreground">
+                      Account type
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {roleOptions.map((option) => (
+                        <GlassButton
+                          key={option.value}
+                          type="button"
+                          onClick={() => setRole(option.value)}
+                          size="sm"
+                          buttonClassName="w-full"
+                          className={cn(
+                            "w-full",
+                            role === option.value
+                              ? "ring-2 ring-primary/50"
+                              : "opacity-90 hover:opacity-100"
+                          )}
+                          contentClassName={cn(
+                            "flex w-full flex-col items-center gap-1.5 px-3 py-3 text-center",
+                            role === option.value
+                              ? "text-primary"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          <option.icon className="h-5 w-5" />
+                          <span className="text-xs font-semibold">{option.label}</span>
+                        </GlassButton>
+                      ))}
+                    </div>
+                    <p className="text-center text-xs text-muted-foreground">
+                      {roleOptions.find((r) => r.value === role)?.description}
+                    </p>
+                  </div>
+                </BlurFade>
+
+                <form onSubmit={handleFinalSubmit} className="w-full space-y-4">
+                  <BlurFade delay={0.24} className="w-full">
+                    <div className="glass-input-wrap w-full">
+                      <div className="glass-input">
+                        <span className="glass-input-text-area"></span>
+                        <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
+                          <User className="h-5 w-5 text-foreground/80" />
                         </div>
-                        <p className="text-center text-xs text-muted-foreground">
-                          {roleOptions.find((r) => r.value === role)?.description}
-                        </p>
+                        <input
+                          type="text"
+                          placeholder="Full name"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
+                          autoComplete="name"
+                        />
                       </div>
-                    </BlurFade>
-                  </>
-                )}
+                    </div>
+                  </BlurFade>
 
-                <form onSubmit={(e) => e.preventDefault()} className="w-full space-y-4">
-                  {mode === "register" && (
-                    <>
-                      {/* Full name */}
-                      <BlurFade delay={0.24} className="w-full">
-                        <div className="glass-input-wrap w-full">
-                          <div className="glass-input">
-                            <span className="glass-input-text-area"></span>
-                            <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
-                              <User className="h-5 w-5 text-foreground/80" />
-                            </div>
-                            <input
-                              type="text"
-                              placeholder="Full name"
-                              value={displayName}
-                              onChange={(e) => setDisplayName(e.target.value)}
-                              className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
-                              autoComplete="name"
-                            />
-                          </div>
-                        </div>
-                      </BlurFade>
-
-                      {/* Company name for business */}
-                      {role === "business" && (
-                        <BlurFade delay={0.28} className="w-full">
-                          <div className="glass-input-wrap w-full">
-                            <div className="glass-input">
-                              <span className="glass-input-text-area"></span>
-                              <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
-                                <Building2 className="h-5 w-5 text-foreground/80" />
-                              </div>
-                              <input
-                                type="text"
-                                placeholder="Company name"
-                                value={companyName}
-                                onChange={(e) => setCompanyName(e.target.value)}
-                                className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
-                                autoComplete="organization"
-                              />
-                            </div>
-                          </div>
-                        </BlurFade>
-                      )}
-                    </>
-                  )}
-
-                  {/* Email */}
-                  <BlurFade delay={0.32} className="w-full">
-                    <div className="relative w-full">
+                  {role === "user" && (
+                    <BlurFade delay={0.28} className="w-full">
                       <div className="glass-input-wrap w-full">
                         <div className="glass-input">
                           <span className="glass-input-text-area"></span>
-                          <div
-                            className={cn(
-                              "relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2"
-                            )}
-                          >
-                            <Mail className="h-5 w-5 flex-shrink-0 text-foreground/80" />
+                          <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
+                            <User className="h-5 w-5 text-foreground/80" />
                           </div>
                           <input
-                            type="email"
-                            placeholder="Email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            className={cn(
-                              "relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none",
-                              isEmailValid ? "pr-2" : "pr-0"
-                            )}
-                            autoComplete="email"
+                            type="text"
+                            placeholder="Username"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
+                            autoComplete="username"
                           />
-                          <div
-                            className={cn(
-                              "relative z-10 flex-shrink-0 overflow-hidden transition-all duration-300 ease-in-out",
-                              isEmailValid ? "w-10 pr-1" : "w-0"
-                            )}
-                          >
-                            <GlassButton
-                              type="button"
-                              onClick={handleProgressStep}
-                              size="icon"
-                              aria-label="Continue"
-                              contentClassName="text-foreground/80 hover:text-foreground"
-                            >
-                              <ArrowRight className="h-5 w-5" />
-                            </GlassButton>
-                          </div>
                         </div>
+                      </div>
+                    </BlurFade>
+                  )}
+
+                  {role === "business" && (
+                    <div className="w-full">
+                      <div className="glass-input-wrap w-full">
+                        <div className="glass-input">
+                          <span className="glass-input-text-area"></span>
+                          <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
+                            <Building2 className="h-5 w-5 text-foreground/80" />
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Company name"
+                            value={companyName}
+                            onChange={(e) => setCompanyName(e.target.value)}
+                            className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
+                            autoComplete="organization"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <BlurFade delay={0.32} className="w-full">
+                    <div className="glass-input-wrap w-full">
+                      <div className="glass-input">
+                        <span className="glass-input-text-area"></span>
+                        <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
+                          <Mail className="h-5 w-5 flex-shrink-0 text-foreground/80" />
+                        </div>
+                        <input
+                          type="email"
+                          placeholder="Email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
+                          autoComplete="email"
+                        />
                       </div>
                     </div>
                   </BlurFade>
 
                   <BlurFade delay={0.36} className="w-full">
+                    <div className="glass-input-wrap w-full">
+                      <div className="glass-input">
+                        <span className="glass-input-text-area"></span>
+                        <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
+                          <button
+                            type="button"
+                            aria-label="Toggle password visibility"
+                            onClick={() => setShowPassword((v) => !v)}
+                            className="rounded-full p-2 text-foreground/80 transition-colors hover:text-foreground"
+                          >
+                            {showPassword ? (
+                              <EyeOff className="h-5 w-5" />
+                            ) : (
+                              <Eye className="h-5 w-5" />
+                            )}
+                          </button>
+                        </div>
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
+                          autoComplete="new-password"
+                        />
+                      </div>
+                    </div>
+                  </BlurFade>
+
+                  <BlurFade delay={0.4} className="w-full">
+                    <div className="glass-input-wrap w-full">
+                      <div className="glass-input">
+                        <span className="glass-input-text-area"></span>
+                        <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
+                          <button
+                            type="button"
+                            aria-label="Toggle confirm password visibility"
+                            onClick={() => setShowConfirmPassword((v) => !v)}
+                            className="rounded-full p-2 text-foreground/80 transition-colors hover:text-foreground"
+                          >
+                            {showConfirmPassword ? (
+                              <EyeOff className="h-5 w-5" />
+                            ) : (
+                              <Eye className="h-5 w-5" />
+                            )}
+                          </button>
+                        </div>
+                        <input
+                          type={showConfirmPassword ? "text" : "password"}
+                          placeholder="Confirm password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
+                          autoComplete="new-password"
+                        />
+                        <div className="relative z-10 flex-shrink-0 pr-1">
+                          <GlassButton
+                            type="submit"
+                            size="icon"
+                            aria-label="Create account"
+                            contentClassName="text-foreground/80 hover:text-foreground"
+                          >
+                            <ArrowRight className="h-5 w-5" />
+                          </GlassButton>
+                        </div>
+                      </div>
+                    </div>
+                  </BlurFade>
+
+                  <BlurFade delay={0.44} className="w-full">
                     <div className="flex items-center justify-center gap-2 py-1">
                       <hr className="w-full border-border" />
                       <span className="text-xs font-semibold text-muted-foreground">OR</span>
@@ -1178,7 +1083,7 @@ export function AuthComponent({
                     </div>
                   </BlurFade>
 
-                  <BlurFade delay={0.4} className="w-full">
+                  <BlurFade delay={0.48} className="w-full">
                     <div className="flex items-center justify-center">
                       <GlassButton
                         type="button"
@@ -1192,202 +1097,16 @@ export function AuthComponent({
                     </div>
                   </BlurFade>
 
-                  <BlurFade delay={0.44} className="w-full">
+                  <BlurFade delay={0.52} className="w-full">
                     <p className="text-center text-sm text-muted-foreground">
-                      {mode === "register" ? (
-                        <>
-                          Already have an account?{" "}
-                          <Link
-                            href="/login"
-                            className="font-semibold text-primary underline-offset-4 hover:underline"
-                          >
-                            Sign in
-                          </Link>
-                        </>
-                      ) : (
-                        <>
-                          Don&apos;t have an account?{" "}
-                          <Link
-                            href="/register"
-                            className="font-semibold text-primary underline-offset-4 hover:underline"
-                          >
-                            Create one
-                          </Link>
-                        </>
-                      )}
+                      Already have an account?{" "}
+                      <Link
+                        href="/login"
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
+                      >
+                        Sign in
+                      </Link>
                     </p>
-                  </BlurFade>
-                </form>
-              </motion.div>
-            )}
-
-            {mode === "register" && authStep === "password" && (
-              <motion.div
-                key="password-title"
-                initial={{ y: 6, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-                className="flex w-full flex-col items-center gap-4 text-center"
-              >
-                <BlurFade delay={0} className="w-full">
-                  <div className="text-center">
-                    <p className="whitespace-nowrap font-sans text-4xl font-light tracking-tight text-foreground sm:text-5xl">
-                      Create a password
-                    </p>
-                  </div>
-                </BlurFade>
-
-                <BlurFade delay={0.12}>
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Use at least 6 characters.
-                  </p>
-                </BlurFade>
-
-                <form onSubmit={(e) => e.preventDefault()} className="w-full space-y-4">
-                  <BlurFade delay={0.2} className="w-full">
-                    <div className="glass-input-wrap w-full">
-                      <div className="glass-input">
-                        <span className="glass-input-text-area"></span>
-                        <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
-                          {isPasswordValid ? (
-                            <button
-                              type="button"
-                              aria-label="Toggle password visibility"
-                              onClick={() => setShowPassword((v) => !v)}
-                              className="rounded-full p-2 text-foreground/80 transition-colors hover:text-foreground"
-                            >
-                              {showPassword ? (
-                                <EyeOff className="h-5 w-5" />
-                              ) : (
-                                <Eye className="h-5 w-5" />
-                              )}
-                            </button>
-                          ) : (
-                            <Lock className="h-5 w-5 text-foreground/80" />
-                          )}
-                        </div>
-                        <input
-                          ref={passwordInputRef}
-                          type={showPassword ? "text" : "password"}
-                          placeholder="Password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
-                          autoComplete="new-password"
-                        />
-                        <div
-                          className={cn(
-                            "relative z-10 flex-shrink-0 overflow-hidden transition-all duration-300 ease-in-out",
-                            isPasswordValid ? "w-10 pr-1" : "w-0"
-                          )}
-                        >
-                          <GlassButton
-                            type="button"
-                            onClick={handleProgressStep}
-                            size="icon"
-                            aria-label="Continue"
-                            contentClassName="text-foreground/80 hover:text-foreground"
-                          >
-                            <ArrowRight className="h-5 w-5" />
-                          </GlassButton>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleGoBack}
-                      className="mt-4 flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-foreground"
-                    >
-                      <ArrowLeft className="h-4 w-4" /> Go back
-                    </button>
-                  </BlurFade>
-                </form>
-              </motion.div>
-            )}
-
-            {mode === "register" && authStep === "confirmPassword" && (
-              <motion.div
-                key="confirm-title"
-                initial={{ y: 6, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-                className="flex w-full flex-col items-center gap-4 text-center"
-              >
-                <BlurFade delay={0} className="w-full">
-                  <div className="text-center">
-                    <p className="whitespace-nowrap font-sans text-4xl font-light tracking-tight text-foreground sm:text-5xl">
-                      Confirm password
-                    </p>
-                  </div>
-                </BlurFade>
-
-                <BlurFade delay={0.12}>
-                  <p className="text-sm font-medium text-muted-foreground">
-                    One last step.
-                  </p>
-                </BlurFade>
-
-                <form onSubmit={handleFinalSubmit} className="w-full space-y-4">
-                  <BlurFade delay={0.2} className="w-full">
-                    <div className="glass-input-wrap w-full">
-                      <div className="glass-input">
-                        <span className="glass-input-text-area"></span>
-                        <div className="relative z-10 flex w-10 flex-shrink-0 items-center justify-center pl-2">
-                          {isConfirmPasswordValid ? (
-                            <button
-                              type="button"
-                              aria-label="Toggle confirm password visibility"
-                              onClick={() => setShowConfirmPassword((v) => !v)}
-                              className="rounded-full p-2 text-foreground/80 transition-colors hover:text-foreground"
-                            >
-                              {showConfirmPassword ? (
-                                <EyeOff className="h-5 w-5" />
-                              ) : (
-                                <Eye className="h-5 w-5" />
-                              )}
-                            </button>
-                          ) : (
-                            <Lock className="h-5 w-5 text-foreground/80" />
-                          )}
-                        </div>
-                        <input
-                          ref={confirmPasswordInputRef}
-                          type={showConfirmPassword ? "text" : "password"}
-                          placeholder="Confirm password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="relative z-10 h-full w-0 flex-grow bg-transparent text-foreground placeholder:text-foreground/60 focus:outline-none"
-                          autoComplete="new-password"
-                        />
-                        <div
-                          className={cn(
-                            "relative z-10 flex-shrink-0 overflow-hidden transition-all duration-300 ease-in-out",
-                            isConfirmPasswordValid ? "w-10 pr-1" : "w-0"
-                          )}
-                        >
-                          <GlassButton
-                            type="submit"
-                            size="icon"
-                            aria-label="Finish sign-up"
-                            contentClassName="text-foreground/80 hover:text-foreground"
-                          >
-                            <ArrowRight className="h-5 w-5" />
-                          </GlassButton>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleGoBack}
-                      className="mt-4 flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-foreground"
-                    >
-                      <ArrowLeft className="h-4 w-4" /> Go back
-                    </button>
                   </BlurFade>
                 </form>
               </motion.div>

@@ -202,28 +202,28 @@
     background-image:
       radial-gradient(
         circle at 14% 10%,
-        color-mix(in oklab, var(--surface-mint) 92%, transparent) 0%,
-        transparent 44%
-      ),
-      radial-gradient(
-        circle at 86% 12%,
-        color-mix(in oklab, var(--surface-sand) 90%, transparent) 0%,
-        transparent 42%
-      ),
-      radial-gradient(
-        circle at 8% 86%,
-        color-mix(in oklab, var(--surface-clay) 85%, transparent) 0%,
-        transparent 36%
-      ),
-      radial-gradient(
-        circle at 92% 78%,
-        color-mix(in oklab, var(--surface-fog) 88%, transparent) 0%,
+        color-mix(in oklab, var(--surface-mint) 96%, transparent) 0%,
         transparent 40%
       ),
       radial-gradient(
+        circle at 86% 12%,
+        color-mix(in oklab, var(--surface-sand) 94%, transparent) 0%,
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at 8% 86%,
+        color-mix(in oklab, var(--surface-clay) 90%, transparent) 0%,
+        transparent 32%
+      ),
+      radial-gradient(
+        circle at 92% 78%,
+        color-mix(in oklab, var(--surface-fog) 92%, transparent) 0%,
+        transparent 36%
+      ),
+      radial-gradient(
         circle at 52% 42%,
-        color-mix(in oklab, var(--surface-forest) 65%, transparent) 0%,
-        transparent 56%
+        color-mix(in oklab, var(--surface-forest) 72%, transparent) 0%,
+        transparent 52%
       ),
       repeating-linear-gradient(
         120deg,
@@ -261,13 +261,13 @@
     inset: -18% -12%;
     pointer-events: none;
     z-index: -2;
-    opacity: 0.48;
+    opacity: 0.6;
     background:
-      radial-gradient(circle at 16% 24%, color-mix(in oklab, var(--surface-mint) 95%, transparent), transparent 42%),
-      radial-gradient(circle at 84% 18%, color-mix(in oklab, var(--surface-sand) 92%, transparent), transparent 44%),
-      radial-gradient(circle at 72% 76%, color-mix(in oklab, var(--surface-forest) 80%, transparent), transparent 46%),
-      radial-gradient(circle at 24% 84%, color-mix(in oklab, var(--surface-clay) 78%, transparent), transparent 42%);
-    filter: blur(36px);
+      radial-gradient(circle at 16% 24%, color-mix(in oklab, var(--surface-mint) 98%, transparent), transparent 38%),
+      radial-gradient(circle at 84% 18%, color-mix(in oklab, var(--surface-sand) 96%, transparent), transparent 40%),
+      radial-gradient(circle at 72% 76%, color-mix(in oklab, var(--surface-forest) 86%, transparent), transparent 42%),
+      radial-gradient(circle at 24% 84%, color-mix(in oklab, var(--surface-clay) 84%, transparent), transparent 38%);
+    filter: blur(34px);
 
     /* Much slower drift for a calmer, premium feel. */
     animation: aurora-drift 44s ease-in-out infinite alternate;
@@ -284,7 +284,7 @@
     inset: 0;
     pointer-events: none;
     z-index: -2;
-    opacity: 0.16;
+    opacity: 0.22;
     background-image:
       linear-gradient(
         115deg,
@@ -479,7 +479,7 @@
 
     /* Larger blur = softer light; slightly lower opacity = less eye fatigue. */
     filter: blur(22px);
-    opacity: 0.34;
+    opacity: 0.42;
     mix-blend-mode: multiply;
 
     /* Slow float motion (subtle). */
@@ -489,7 +489,7 @@
   /* In dark mode, multiply can make blobs look muddy; screen keeps them airy. */
   .dark .global-bg-effects .blob {
     mix-blend-mode: screen;
-    opacity: 0.22;
+    opacity: 0.28;
   }
 
   .global-bg-effects .blob-1 {
@@ -531,7 +531,7 @@
     position: absolute;
     border-radius: 9999px;
     border: 1px solid color-mix(in oklab, var(--primary) 24%, transparent);
-    opacity: 0.35;
+    opacity: 0.44;
     animation: ring-pulse 9s ease-in-out infinite;
   }
 
@@ -561,7 +561,7 @@
   .global-bg-effects .sparkles {
     position: absolute;
     inset: 0;
-    opacity: 0.28;
+    opacity: 0.34;
     background-image:
       radial-gradient(circle at 20% 30%, color-mix(in oklab, var(--primary) 40%, transparent) 1.1px, transparent 1.1px),
       radial-gradient(circle at 72% 22%, color-mix(in oklab, var(--secondary) 44%, transparent) 1.2px, transparent 1.2px),

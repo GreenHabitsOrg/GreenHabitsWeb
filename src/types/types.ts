@@ -91,6 +91,7 @@ export interface UserProfile {
   uid: string;
   email: string;
   displayName: string;
+  username?: string | null;
   photoURL: string | null;
   phoneNumber: string | null;
   bio: string | null;
