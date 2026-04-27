@@ -28,6 +28,7 @@ export const userService = {
       uid: userId,
       email: userData.email || "",
       displayName: userData.displayName || "",
+      username: null,
       photoURL: userData.photoURL || null,
       phoneNumber: null,
       bio: null,

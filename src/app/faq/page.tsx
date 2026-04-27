@@ -6,6 +6,7 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { GradientText } from "@/components/ui/gradient-text";
 
 const faqCategories = [
   {
@@ -77,8 +78,12 @@ export default function FAQPage() {
         <div className="section-wrap">
           <div className="mx-auto max-w-4xl text-center">
             <p className="page-hero-kicker">HELP CENTER</p>
-            <h1 className="page-hero-title">Frequently Asked Questions</h1>
-            <p className="page-hero-lead">Find answers to common questions about GreenHabits.</p>
+            <h1 className="page-hero-title">
+              Frequently Asked <GradientText>Questions</GradientText>
+            </h1>
+            <p className="page-hero-lead">
+              Find clear answers to common questions about GreenHabits.
+            </p>
           </div>
         </div>
       </section>
@@ -100,10 +105,10 @@ export default function FAQPage() {
                     key={questionIndex}
                     value={`category-${categoryIndex}-question-${questionIndex}`}
                   >
-                    <AccordionTrigger className="text-left text-base">
+                    <AccordionTrigger className="text-left text-base font-medium">
                       {item.question}
                     </AccordionTrigger>
-                    <AccordionContent className="text-muted-foreground">
+                    <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
                       {item.answer}
                     </AccordionContent>
                   </AccordionItem>
