@@ -20,7 +20,8 @@
 import "server-only";
 
 import * as admin from "firebase-admin";
-import type { App } from "firebase-admin/app";
+
+type App = admin.app.App;
 
 let _app: App | undefined;
 

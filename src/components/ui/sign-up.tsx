@@ -18,14 +18,12 @@ import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Briefcase,
   Building2,
   Eye,
   EyeOff,
   Loader,
-  Lock,
   Mail,
   PartyPopper,
   User,
@@ -386,6 +384,84 @@ export interface AuthComponentProps {
   mode?: "register" | "login";
 }
 
+type AuthModalStatus = "closed" | "loading" | "error" | "success";
+
+type AuthModalProps = {
+  mode: "register" | "login";
+  modalStatus: AuthModalStatus;
+  modalErrorMessage: string;
+  closeModal: () => void;
+};
+
+function AuthModal({ mode, modalStatus, modalErrorMessage, closeModal }: AuthModalProps) {
+  const steps = getModalSteps(mode);
+
+  return (
+    <AnimatePresence>
+      {modalStatus !== "closed" && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+        >
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            className="relative mx-2 flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border-4 border-border bg-card/80 p-8"
+          >
+            {(modalStatus === "error" || modalStatus === "success") && (
+              <button
+                onClick={closeModal}
+                className="absolute right-2 top-2 p-1 text-muted-foreground transition-colors hover:text-foreground"
+                aria-label="Close"
+                type="button"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
+
+            {modalStatus === "error" && (
+              <>
+                <AlertCircle className="h-12 w-12 text-destructive" />
+                <p className="text-center text-lg font-medium text-foreground">
+                  {modalErrorMessage}
+                </p>
+                <GlassButton onClick={closeModal} size="sm" className="mt-4" type="button">
+                  Try Again
+                </GlassButton>
+              </>
+            )}
+
+            {modalStatus === "loading" && (
+              <TextLoop interval={TEXT_LOOP_INTERVAL} stopOnEnd={false}>
+                {steps.slice(0, -1).map((step, i) => (
+                  <div key={i} className="flex flex-col items-center gap-4">
+                    {step.icon}
+                    <p className="text-center text-lg font-medium text-foreground">
+                      {step.message}
+                    </p>
+                  </div>
+                ))}
+              </TextLoop>
+            )}
+
+            {modalStatus === "success" && (
+              <div className="flex flex-col items-center gap-4">
+                {steps[steps.length - 1].icon}
+                <p className="text-center text-lg font-medium text-foreground">
+                  {steps[steps.length - 1].message}
+                </p>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 export function AuthComponent({
   mode = "register",
 }: AuthComponentProps) {
@@ -403,9 +479,7 @@ export function AuthComponent({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [modalStatus, setModalStatus] = useState<
-    "closed" | "loading" | "error" | "success"
-  >("closed");
+  const [modalStatus, setModalStatus] = useState<AuthModalStatus>("closed");
   const [modalErrorMessage, setModalErrorMessage] = useState("");
   const [inlineError, setInlineError] = useState("");
 
@@ -415,9 +489,10 @@ export function AuthComponent({
   const isPasswordValid = password.length >= 6;
   const isConfirmPasswordValid = confirmPassword.length >= 6;
 
-  useEffect(() => {
-    if (role !== "user" && username) setUsername("");
-  }, [role, username]);
+  const handleRoleSelect = (nextRole: UserRole) => {
+    setRole(nextRole);
+    if (nextRole !== "user") setUsername("");
+  };
 
   const fireSideCanons = () => {
     const fire = confettiRef.current?.fire;
@@ -608,77 +683,6 @@ export function AuthComponent({
     }
   };
 
-  // --- Modal ---
-
-  const Modal = () => {
-    const steps = getModalSteps(mode);
-
-    return (
-    <AnimatePresence>
-      {modalStatus !== "closed" && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-        >
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            className="relative mx-2 flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border-4 border-border bg-card/80 p-8"
-          >
-            {(modalStatus === "error" || modalStatus === "success") && (
-              <button
-                onClick={closeModal}
-                className="absolute right-2 top-2 p-1 text-muted-foreground transition-colors hover:text-foreground"
-                aria-label="Close"
-                type="button"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            )}
-
-            {modalStatus === "error" && (
-              <>
-                <AlertCircle className="h-12 w-12 text-destructive" />
-                <p className="text-center text-lg font-medium text-foreground">
-                  {modalErrorMessage}
-                </p>
-                <GlassButton onClick={closeModal} size="sm" className="mt-4" type="button">
-                  Try Again
-                </GlassButton>
-              </>
-            )}
-
-            {modalStatus === "loading" && (
-              <TextLoop interval={TEXT_LOOP_INTERVAL} stopOnEnd={false}>
-                {steps.slice(0, -1).map((step, i) => (
-                  <div key={i} className="flex flex-col items-center gap-4">
-                    {step.icon}
-                    <p className="text-center text-lg font-medium text-foreground">
-                      {step.message}
-                    </p>
-                  </div>
-                ))}
-              </TextLoop>
-            )}
-
-            {modalStatus === "success" && (
-              <div className="flex flex-col items-center gap-4">
-                {steps[steps.length - 1].icon}
-                <p className="text-center text-lg font-medium text-foreground">
-                  {steps[steps.length - 1].message}
-                </p>
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-    );
-  };
-
   return (
     <div className="relative flex min-h-[calc(100svh-var(--site-header-h))] w-full flex-col bg-transparent">
       <style>{`
@@ -736,7 +740,12 @@ export function AuthComponent({
         />
       )}
 
-      <Modal />
+      <AuthModal
+        mode={mode}
+        modalStatus={modalStatus}
+        modalErrorMessage={modalErrorMessage}
+        closeModal={closeModal}
+      />
 
       <div
         className={cn(
@@ -897,7 +906,7 @@ export function AuthComponent({
                         <GlassButton
                           key={option.value}
                           type="button"
-                          onClick={() => setRole(option.value)}
+                          onClick={() => handleRoleSelect(option.value)}
                           size="sm"
                           buttonClassName="w-full"
                           className={cn(

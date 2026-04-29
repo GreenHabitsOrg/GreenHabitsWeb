@@ -1,8 +1,10 @@
 import "server-only";
 
 import { getAdminDb } from "@/lib/firebase-admin";
-import { FieldValue } from "firebase-admin/firestore";
+import * as admin from "firebase-admin";
 import type { UserProfile, UserRole, UserGoal } from "@/types/types";
+
+const { FieldValue } = admin.firestore;
 
 interface CreateUserData {
   email: string;

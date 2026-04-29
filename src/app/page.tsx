@@ -40,7 +40,10 @@ const features = [
 export default function Home() {
   return (
     <div className="min-h-screen bg-transparent text-foreground">
-      <section className="hero-forest relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24">
+      <section
+        id="home-hero"
+        className="hero-forest relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24"
+      >
         {/* Cute hoverable shapes (CSS only). They sit behind the hero text. */}
         <div className="hero-shape hero-shape-1" aria-hidden="true" />
         <div className="hero-shape hero-shape-2" aria-hidden="true" />
