@@ -234,7 +234,7 @@ export default function DownloadPage() {
         <div className="section-wrap">
           <Button
             asChild
-            className="rounded-3xl border border-[#255938]/70 bg-[#255938] text-primary-foreground hover:bg-[#255938]/90"
+            className="rounded-3xl border border-white/12 bg-[var(--hero-forest)] text-primary-foreground hover:brightness-95"
           >
             <Link href="/">Back to Home</Link>
           </Button>

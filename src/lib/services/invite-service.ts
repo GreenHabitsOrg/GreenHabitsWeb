@@ -1,6 +1,8 @@
 import { getAdminDb } from "@/lib/firebase-admin";
-import { FieldValue } from "firebase-admin/firestore";
+import * as admin from "firebase-admin";
 import type { BusinessInvite } from "@/types/types";
+
+const { FieldValue } = admin.firestore;
 
 const INVITE_TTL_DAYS = 7;
 

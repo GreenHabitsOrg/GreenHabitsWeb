@@ -7,10 +7,12 @@ const mockGet = jest.fn();
 const mockSet = jest.fn().mockResolvedValue(undefined);
 const mockUpdate = jest.fn().mockResolvedValue(undefined);
 
-// FieldValue mock
-jest.mock('firebase-admin/firestore', () => ({
-  FieldValue: {
-    serverTimestamp: () => 'mock-server-ts',
+// FieldValue mock (service now references `admin.firestore.FieldValue`)
+jest.mock('firebase-admin', () => ({
+  firestore: {
+    FieldValue: {
+      serverTimestamp: () => 'mock-server-ts',
+    },
   },
 }));
 

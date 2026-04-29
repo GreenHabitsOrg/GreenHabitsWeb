@@ -18,10 +18,10 @@ const baseNavLinks = [
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [homeHeroVisible, setHomeHeroVisible] = useState(true);
   const { user, userProfile } = useAuth();
   const pathname = usePathname();
   const isHome = pathname === "/";
-
   const navLinks = useMemo(() => {
     if (!user) return baseNavLinks;
 
@@ -81,11 +81,45 @@ export function Navbar() {
     };
   }, [pathname]);
 
-  // Outer header background is green only on Home. The rounded container stays green everywhere.
-  const headerBgClass = isHome ? "bg-[#255938]" : "bg-transparent";
+  useEffect(() => {
+    if (!isHome) return;
 
+    const hero = document.getElementById("home-hero");
+    if (!hero) return;
+
+    const rootStyle = getComputedStyle(document.documentElement);
+    const headerHeightRaw = rootStyle.getPropertyValue("--site-header-h").trim();
+    const headerHeight = Number.parseFloat(headerHeightRaw) || 88;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHomeHeroVisible(entry.isIntersecting);
+      },
+      {
+        threshold: 0,
+        // Shrink the viewport by the header height so we switch as soon as the hero
+        // is no longer behind the fixed header.
+        rootMargin: `-${headerHeight}px 0px 0px 0px`,
+      }
+    );
+
+    observer.observe(hero);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [isHome]);
+
+  const isHomeForestMode = isHome && homeHeroVisible;
+
+  // Full-width header background:
+  // - Home while hero is visible: forest green
+  // - Otherwise: transparent so the page background shows through
+  const headerBgClass = isHomeForestMode ? "bg-[var(--hero-forest)]" : "bg-transparent";
+
+  // Rounded bar stays forest green always.
   const barClass =
-    "border border-white/12 bg-[#255938] shadow-[0_18px_36px_rgba(0,0,0,0.18)]";
+    "border border-white/12 bg-[var(--hero-forest)] backdrop-blur-xl shadow-[0_18px_36px_rgba(0,0,0,0.14)]";
 
   const linkClass = "text-white/90 hover:bg-white/10 hover:text-white";
 
@@ -93,13 +127,10 @@ export function Navbar() {
 
   const logoutButtonClass = "text-white/80 hover:bg-white/10 hover:text-white";
 
-  const mobileLinkClass = isHome
-    ? "text-white/85 hover:bg-white/10 hover:text-white"
-    : "text-muted-foreground hover:bg-accent hover:text-primary";
+  const mobileLinkClass = "text-white/85 hover:bg-white/10 hover:text-white";
 
-  const mobileWrapClass = isHome
-    ? "border-t border-white/12 bg-[#255938] md:hidden"
-    : "border-t border-border/70 bg-background md:hidden";
+  const mobileWrapClass =
+    "border-t border-white/12 bg-[var(--hero-forest)] backdrop-blur-xl md:hidden";
 
   return (
     <header className={`site-header z-50 w-full py-3 ${headerBgClass}`}>
@@ -176,7 +207,7 @@ export function Navbar() {
                 <Button
                   size="sm"
                   asChild
-                  className="bg-white text-[#255938] hover:bg-white/90"
+                  className="bg-white text-[var(--hero-forest)] hover:bg-white/90"
                 >
                   <Link href="/register">Sign Up</Link>
                 </Button>
@@ -216,19 +247,13 @@ export function Navbar() {
               ))}
 
               {/* Auth section - mobile */}
-              <div
-                className={`mt-2 border-t pt-2 ${
-                  isHome ? "border-white/12" : "border-border/70"
-                }`}
-              >
+              <div className="mt-2 border-t border-white/12 pt-2">
                 {user ? (
                   <>
                     <Link
                       href="/dashboard"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
-                        isHome ? "text-white" : "text-green-700"
-                      }`}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white"
                     >
                       <User className="h-4 w-4" />
                       {userProfile?.displayName || user.email?.split("@")[0]}
@@ -239,11 +264,7 @@ export function Navbar() {
                         handleLogout();
                         setMobileMenuOpen(false);
                       }}
-                      className={
-                        isHome
-                          ? "w-full rounded-md px-3 py-2 text-left text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white"
-                          : "w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-accent hover:text-primary"
-                      }
+                      className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white"
                     >
                       Logout
                     </button>
@@ -262,11 +283,7 @@ export function Navbar() {
                     <Link
                       href="/register"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={
-                        isHome
-                          ? "mt-1 block rounded-md bg-white px-3 py-2 text-center text-sm font-medium text-[#255938] hover:bg-white/90"
-                          : "mt-1 block rounded-md bg-green-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-green-700"
-                      }
+                      className="mt-1 block rounded-md bg-white px-3 py-2 text-center text-sm font-medium text-[var(--hero-forest)] hover:bg-white/90"
                     >
                       Sign Up
                     </Link>

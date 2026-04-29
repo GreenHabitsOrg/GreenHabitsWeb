@@ -10,8 +10,10 @@ const mockSet = jest.fn().mockResolvedValue(undefined);
 const mockUpdate = jest.fn().mockResolvedValue(undefined);
 const mockDelete = jest.fn().mockResolvedValue(undefined);
 
-jest.mock('firebase-admin/firestore', () => ({
-  FieldValue: { serverTimestamp: () => 'mock-server-ts' },
+jest.mock('firebase-admin', () => ({
+  firestore: {
+    FieldValue: { serverTimestamp: () => 'mock-server-ts' },
+  },
 }));
 
 function makeChain(): Record<string, unknown> {
