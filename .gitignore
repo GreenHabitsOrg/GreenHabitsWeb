@@ -20,6 +20,8 @@
 
 # production
 /build
+/logs
+logs/
 
 # misc
 .DS_Store
