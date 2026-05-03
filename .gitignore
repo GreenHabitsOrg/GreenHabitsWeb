@@ -43,13 +43,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local
-.agent/
-.agents/
-.claude/
-.gemini/
-.vscode/
-
 # Firebase & Testing Logs
 .firebase/
 firebase-debug.log*
