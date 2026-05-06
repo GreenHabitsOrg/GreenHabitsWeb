@@ -1,6 +1,10 @@
 // ═══════════════════════════════════════
 // User Roles
 // ═══════════════════════════════════════
+// NOTE: 'business' only appears in the `businesses` collection (BusinessProfile).
+// Business owners have no `users` doc; they are NOT in the `users` collection.
+// Keeping 'business' here so existing UI code (sign-up, sidebar, dashboard) that
+// checks role === "business" continues to compile without touching those files.
 export type UserRole = 'user' | 'employee' | 'business';
 
 // ═══════════════════════════════════════
@@ -114,11 +118,13 @@ export interface UserProfile {
 // ═══════════════════════════════════════
 // Business Profile
 // ═══════════════════════════════════════
+// businesses/{firebaseAuthUID} — doc ID == Firebase Auth UID of the owner.
+// There is NO corresponding users/{uid} doc for business accounts.
 export interface BusinessProfile {
-  id: string;
-  ownerId: string; // userId of the business admin
+  uid: string;           // == Firebase Auth UID == Firestore doc ID
   companyName: string;
   companyEmail: string;
+  displayName: string;   // owner's display name for profile purposes
   industry: string;
   employeeCount: number;
   subscription: 'free' | 'starter' | 'professional' | 'enterprise';

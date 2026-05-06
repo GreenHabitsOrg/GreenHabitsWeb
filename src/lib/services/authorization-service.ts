@@ -10,16 +10,20 @@ import { getAdminDb } from "@/lib/firebase-admin";
 
 /**
  * Verify that a user is the owner or admin of a business.
+ *
+ * Under the new architecture, businesses/{uid} doc ID == owner's Firebase Auth UID.
+ * A direct ID comparison is the primary check; reading the doc confirms it exists.
  */
 export async function verifyBusinessAdmin(
   uid: string,
   businessId: string
 ): Promise<boolean> {
-  const db = getAdminDb();
-  const snap = await db.collection("businesses").doc(businessId).get();
-  if (!snap.exists) return false;
-  const data = snap.data()!;
-  return data.ownerId === uid || data.adminId === uid;
+  if (uid === businessId) {
+    const db = getAdminDb();
+    const snap = await db.collection("businesses").doc(businessId).get();
+    return snap.exists;
+  }
+  return false;
 }
 
 /**

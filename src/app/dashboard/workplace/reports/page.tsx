@@ -31,8 +31,10 @@ function getDateRange(preset: Preset, customFrom: string, customTo: string) {
 }
 
 export default function WorkplaceReportsPage() {
-  const { user, userProfile } = useAuth();
-  const businessId = userProfile?.businessId ?? "";
+  const { user, userProfile, role } = useAuth();
+  // Business owners: businessId is null under new arch; their uid IS the businessId.
+  const businessId =
+    userProfile?.businessId ?? (role === "business" ? (userProfile?.uid ?? "") : "");
   const companyName = "Organization"; // placeholder until business profile is loaded
 
   const [preset, setPreset] = useState<Preset>("year");

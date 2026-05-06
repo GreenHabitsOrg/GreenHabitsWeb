@@ -1,0 +1,1 @@
+- [Business Account Architecture](project_business_arch.md) — Firestore businesses/{uid} arch: no users doc for business owners, doc ID == Firebase Auth UID

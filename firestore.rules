@@ -11,27 +11,10 @@ service cloud.firestore {
       return request.auth.uid;
     }
 
-    function currentUserDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-
-    function currentUserRole() {
-      return currentUserDoc().data.role;
-    }
-
-    function isB2CUser() {
-      return currentUserRole() == 'user' || !(\"role\" in currentUserDoc().data);
-    }
-
     // ─── Business helpers ─────────────────────────────────────────
-    function businessDoc(businessId) {
-      return get(/databases/$(database)/documents/businesses/$(businessId));
-    }
-
-    function isOwnerOrAdmin(businessId) {
-      let biz = businessDoc(businessId).data;
-      return biz.ownerId == uid() || biz.adminId == uid();
-    }
+    // businesses/{businessId} where businessId == Firebase Auth UID of the business owner.
+    // Ownership is verified by comparing the request uid with the document ID directly —
+    // no ownerId field read required, eliminating cross-document lookups on every write.
 
     function isBusinessMember(businessId) {
       return exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(uid()));
@@ -43,60 +26,43 @@ service cloud.firestore {
     }
 
     // ─── Users ────────────────────────────────────────────────────
-    // SECURITY FIX (P1): Restrict user document reads to owner only.
-    // Previously: allow read: if isAuthenticated() — exposed any user's profile
-    //             to any logged-in user.
+    // Only B2C users and employees have documents in this collection.
+    // Business owners have no users/{uid} doc; their profile is at businesses/{uid}.
     match /users/{userId} {
       allow read: if isAuthenticated() && request.auth.uid == userId;
-      // Clients may only create their own profile with a known role and
-      // isPremium=false — premium status is set server-side via Admin SDK only.
       allow create: if isAuthenticated() && request.auth.uid == userId
-        && request.resource.data.role in ['user', 'employee', 'business']
+        && request.resource.data.role in ['user', 'employee']
         && request.resource.data.isPremium == false;
-      // role and isPremium are immutable from the client; any update that
-      // tries to change them is rejected even if the user owns the document.
+      // role and isPremium are immutable from the client; Admin SDK bypasses this.
       allow update: if isAuthenticated() && request.auth.uid == userId
         && request.resource.data.role == resource.data.role
         && request.resource.data.isPremium == resource.data.isPremium;
 
-      // Task completions — own user only.
-      // SECURITY FIX (P1): Removed isBusinessAdmin() role shortcut which allowed
-      // ANY user with role=='business' to read ANY user's task completions.
-      // Business admins should read employee data via the reports API route instead,
-      // which enforces membership/ownership checks using Admin Firestore.
       match /taskCompletions/{completionId} {
         allow read: if isAuthenticated() && request.auth.uid == userId;
         allow write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // Personal goals — own user only
       match /goals/{goalId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // Push notification tokens — owner only
       match /deviceTokens/{token} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // B2C social features — M1: written and read by the mobile app only.
-      // The web dashboard never reads these subcollections; access is
-      // restricted to the owning B2C user so no cross-user graph traversal
-      // is possible from the client SDK.
+      // Social features — owner only.
+      // Business owners have no users doc, so they cannot hit these paths.
       match /friends/{friendId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
       match /friendRequestsSent/{recipientId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
       match /friendRequestsReceived/{senderId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // Daily task cache — M8: session persistence for cross-device consistency.
-      // The mobile app's 3-tier resolver (AsyncStorage → Firestore → generate)
-      // writes the deterministic daily set once per day so the same tasks appear
-      // on every device. The web app never writes here; reads are owner-only.
       match /dailyTasks/{date} {
         allow read: if isAuthenticated() && request.auth.uid == userId;
         allow write: if isAuthenticated() && request.auth.uid == userId;
@@ -104,97 +70,83 @@ service cloud.firestore {
     }
 
     // ─── Businesses ───────────────────────────────────────────────
-    // SECURITY FIX (additional finding): Restrict business document reads to
-    // owners, admins, and active members. Previously any authenticated user
-    // could read any business's document (exposing company emails, owner IDs, etc.)
+    // businessId == Firebase Auth UID of the business owner.
+    // All ownership checks reduce to uid() == businessId with no extra Firestore reads.
     match /businesses/{businessId} {
       allow read: if isAuthenticated() && (
-        isOwnerOrAdmin(businessId) || isEmployeeOfBusiness(businessId)
+        uid() == businessId || isBusinessMember(businessId)
       );
-      allow create: if isAuthenticated() && (
-        request.resource.data.adminId == uid() ||
-        request.resource.data.ownerId == uid()
-      );
-      allow update: if isAuthenticated() && (
-        resource.data.adminId == uid() ||
-        resource.data.ownerId == uid()
-      );
+      allow create: if isAuthenticated() && uid() == businessId;
+      allow update: if isAuthenticated() && uid() == businessId;
+      allow delete: if false;
 
-      // Members subcollection — readable by member themselves + owner/admin
       match /members/{memberId} {
         allow read: if isAuthenticated() && (
-          uid() == memberId || isOwnerOrAdmin(businessId)
+          uid() == memberId || uid() == businessId
         );
-        // Writes only from owner/admin (invite acceptance done via API route)
-        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow write: if isAuthenticated() && uid() == businessId;
       }
 
-      // ESG Metrics — read: any active member; write: owner/admin only
       match /esgMetrics/{periodId} {
         allow read: if isAuthenticated() && (
-          isOwnerOrAdmin(businessId) || isEmployeeOfBusiness(businessId)
+          uid() == businessId || isEmployeeOfBusiness(businessId)
         );
-        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow write: if isAuthenticated() && uid() == businessId;
       }
 
-      // Resource Metrics — same policy as esgMetrics
       match /resourceMetrics/{periodId} {
         allow read: if isAuthenticated() && (
-          isOwnerOrAdmin(businessId) || isEmployeeOfBusiness(businessId)
+          uid() == businessId || isEmployeeOfBusiness(businessId)
         );
-        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow write: if isAuthenticated() && uid() == businessId;
       }
 
-      // Targets — read: any active member; write: owner/admin
       match /targets/{targetId} {
         allow read: if isAuthenticated() && (
-          isOwnerOrAdmin(businessId) || isEmployeeOfBusiness(businessId)
+          uid() == businessId || isEmployeeOfBusiness(businessId)
         );
-        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow write: if isAuthenticated() && uid() == businessId;
       }
 
-      // Alerts — read: any active member; write: owner/admin
       match /alerts/{alertId} {
         allow read: if isAuthenticated() && (
-          isOwnerOrAdmin(businessId) || isEmployeeOfBusiness(businessId)
+          uid() == businessId || isEmployeeOfBusiness(businessId)
         );
-        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow write: if isAuthenticated() && uid() == businessId;
       }
 
-      // Workplace Goals — read: any active member; write: owner/admin
       match /workplaceGoals/{goalId} {
         allow read: if isAuthenticated() && (
-          isOwnerOrAdmin(businessId) || isEmployeeOfBusiness(businessId)
+          uid() == businessId || isEmployeeOfBusiness(businessId)
         );
-        allow write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow write: if isAuthenticated() && uid() == businessId;
       }
 
-      // Invites — owner/admin only; no member reads (tokens are sensitive)
       match /invites/{inviteId} {
-        allow read, write: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow read, write: if isAuthenticated() && uid() == businessId;
       }
 
-      // Employees subcollection (mobile app uses this — keep for backward compat).
-      // SECURITY FIX (P1): Removed role-only isBusinessAdmin() shortcut.
-      // Access is now limited to: the employee themselves, or the verified
-      // owner/admin of THIS specific business (not any business user globally).
       match /employees/{employeeId} {
         allow read, write: if isAuthenticated() && (
-          uid() == employeeId ||
-          isOwnerOrAdmin(businessId)
+          uid() == employeeId || uid() == businessId
         );
       }
 
-      // Audit log — read/write: owner/admin only; no delete or update
       match /auditLog/{logId} {
-        allow read: if isAuthenticated() && isOwnerOrAdmin(businessId);
-        allow create: if isAuthenticated() && isOwnerOrAdmin(businessId);
+        allow read: if isAuthenticated() && uid() == businessId;
+        allow create: if isAuthenticated() && uid() == businessId;
         allow update, delete: if false;
       }
     }
 
     // ─── Tasks (read-only catalog) ────────────────────────────────
     match /tasks/{taskId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ─── Employee Tasks (read-only catalog, B2B task definitions) ─
+    match /employee-tasks/{taskId} {
       allow read: if isAuthenticated();
       allow write: if false;
     }
@@ -215,27 +167,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ─── Validation Jobs (P0 fix) ─────────────────────────────────
-    // Mobile app listens to these documents via onSnapshot after submitting
-    // a task. Without this rule, all reads would be denied, breaking the
-    // task validation lifecycle.
-    // Write is always denied — the Python Cloud Function uses Admin SDK.
-    // The per-document userId check on list means any query without a
-    // matching where("userId","==",uid) filter is rejected by Firestore
-    // at query-planning time (it cannot guarantee all docs satisfy the rule).
+    // ─── Validation Jobs ─────────────────────────────────────────
+    // get: resource.data is available for single-document reads.
+    // list: resource.data is unavailable at query-planning time — use query constraint
+    //       inspection (requires rules_version = '2', set above).
+    //       The mobile onSnapshot and web useValidationJobs both pass
+    //       where("userId", "==", uid) so this filter is always present.
     match /validation_jobs/{jobId} {
-      allow get: if isAuthenticated() &&
+      allow get:  if isAuthenticated() &&
         request.auth.uid == resource.data.userId;
       allow list: if isAuthenticated() &&
-        request.auth.uid == resource.data.userId;
+        request.auth.uid == request.query.filters['userId'];
       allow write: if false;
     }
 
-    // ─── Trip Logs (P0 fix) ───────────────────────────────────────
-    // Owner-only read; writes from Cloud Function via Admin SDK only.
+    // ─── Trip Logs ────────────────────────────────────────────────
     match /trip_logs/{logId} {
-      allow read: if isAuthenticated() &&
+      allow get:  if isAuthenticated() &&
         request.auth.uid == resource.data.user_id;
+      allow list: if isAuthenticated() &&
+        request.auth.uid == request.query.filters['user_id'];
       allow write: if false;
     }
   }

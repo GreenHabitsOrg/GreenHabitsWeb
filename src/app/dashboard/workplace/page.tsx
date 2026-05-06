@@ -67,7 +67,11 @@ export default function WorkplaceOverviewPage() {
 
   useEffect(() => {
     async function load() {
-      if (!userProfile?.businessId) {
+      // Under new arch: business owners have businessId=null; their uid IS the businessId.
+      const resolvedBusinessId =
+        userProfile?.businessId ?? (role === "business" ? userProfile?.uid : null);
+
+      if (!resolvedBusinessId) {
         if (role === "business") {
           setOverview(EMPTY_BUSINESS_OVERVIEW);
         }
@@ -81,7 +85,7 @@ export default function WorkplaceOverviewPage() {
         }
 
         const response = await fetch(
-          `/api/workplace/overview?businessId=${encodeURIComponent(userProfile.businessId)}`,
+          `/api/workplace/overview?businessId=${encodeURIComponent(resolvedBusinessId)}`,
           {
             headers: {
               Authorization: `Bearer ${idToken}`,
@@ -105,7 +109,7 @@ export default function WorkplaceOverviewPage() {
       }
     }
     load();
-  }, [user, userProfile?.businessId, role]);
+  }, [user, userProfile?.businessId, userProfile?.uid, role]);
 
   if (loading) {
     return (
@@ -154,7 +158,11 @@ export default function WorkplaceOverviewPage() {
       return;
     }
 
-    if (!userProfile?.businessId || !user?.uid) {
+    // Business owners: businessId is null; their uid IS the businessId.
+    const resolvedBusinessId =
+      userProfile?.businessId ?? (role === "business" ? userProfile?.uid : null);
+
+    if (!resolvedBusinessId || !user?.uid) {
       setInviteError("Business context is missing. Please refresh and try again.");
       return;
     }
@@ -178,7 +186,7 @@ export default function WorkplaceOverviewPage() {
         return;
       }
 
-      if (foundUser.businessId === userProfile.businessId) {
+      if (foundUser.businessId === resolvedBusinessId) {
         setInviteError("This user is already linked to your workplace.");
         return;
       }
@@ -190,7 +198,7 @@ export default function WorkplaceOverviewPage() {
           Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({
-          businessId: userProfile.businessId,
+          businessId: resolvedBusinessId,
           targetUid: foundUser.uid,
           role: "employee",
         }),

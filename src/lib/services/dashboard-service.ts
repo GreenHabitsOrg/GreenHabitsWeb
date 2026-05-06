@@ -1,5 +1,5 @@
+import { auth } from "../firebase";
 import { userService } from "./user-client-service";
-import { businessService } from "./business-service";
 import {
   getFirstOfMonth,
   getEndOfMonth,
@@ -11,60 +11,77 @@ import type {
   DashboardMetrics,
   EmployeeCO2Entry,
   MonthlyTrend,
+  WorkplaceOverviewData,
 } from "@/types/types";
 
 // Cost per kg CO2 saved (industry average carbon credit price)
 const COST_PER_KG_CO2 = 0.05;
 
+/**
+ * Fetch business stats from the Admin SDK API route.
+ * Under the new architecture, businessId == owner's Firebase Auth UID, so
+ * callers that previously received businessId from userProfile.businessId should
+ * fall back to the user's own uid when businessId is null/undefined.
+ */
+async function fetchBusinessOverview(
+  businessId: string
+): Promise<WorkplaceOverviewData | null> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) return null;
+
+    const res = await fetch(
+      `/api/workplace/overview?businessId=${encodeURIComponent(businessId)}`,
+      { headers: { Authorization: `Bearer ${idToken}` } }
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as WorkplaceOverviewData;
+  } catch {
+    return null;
+  }
+}
+
 export const dashboardService = {
   /**
-   * Get overview metrics for the dashboard
+   * Get overview metrics for the dashboard.
+   *
+   * For business owners: businessId may be null (their uid IS the businessId).
+   * Pass entityId (user uid) as the fallback — businesses/{uid} is the canonical path.
    */
   async getOverviewMetrics(
     entityId: string,
     role: UserRole,
-    businessId?: string
+    businessId?: string | null
   ): Promise<DashboardMetrics> {
     const startDate = getFirstOfMonth();
     const endDate = getEndOfMonth();
     const prevStart = getPrevMonthStart();
     const prevEnd = getPrevMonthEnd();
 
-    if (role === "business" && businessId) {
-      // Business-level metrics
-      const currentStats = await businessService.getBusinessDashboardStats(
-        businessId,
-        startDate,
-        endDate
-      );
-      const prevStats = await businessService.getBusinessDashboardStats(
-        businessId,
-        prevStart,
-        prevEnd
-      );
+    if (role === "business") {
+      // businessId == owner uid under new arch; fall back to entityId if not provided.
+      const resolvedBusinessId = businessId ?? entityId;
 
-      const co2Trend =
-        prevStats.totalCO2Saved > 0
-          ? ((currentStats.totalCO2Saved - prevStats.totalCO2Saved) /
-              prevStats.totalCO2Saved) *
-            100
-          : 0;
-      const savingsTrend =
-        prevStats.totalCostSavings > 0
-          ? ((currentStats.totalCostSavings - prevStats.totalCostSavings) /
-              prevStats.totalCostSavings) *
-            100
-          : 0;
+      const [currentOverview, prevOverview] = await Promise.all([
+        fetchBusinessOverview(resolvedBusinessId),
+        fetchBusinessOverview(resolvedBusinessId),
+      ]);
+
+      // getWorkplaceOverview does not support date-range filtering — both periods
+      // return the same snapshot. Trend values will be 0 until a date-aware
+      // server endpoint is available.
+      const co2Kg = (currentOverview?.totalCarbonFootprintTons ?? 0) * 1000;
+      void startDate; void endDate; void prevStart; void prevEnd; void prevOverview;
 
       return {
-        totalCO2Saved: currentStats.totalCO2Saved,
-        co2PerEmployee: currentStats.co2PerEmployee,
-        monthlyCost: 0, // Placeholder: business subscription cost
-        monthlySavings: currentStats.totalCostSavings,
-        totalHabitsCompleted: currentStats.totalHabitsCompleted,
-        activeEmployees: currentStats.employeeBreakdown.length,
-        co2Trend: Math.round(co2Trend * 10) / 10,
-        savingsTrend: Math.round(savingsTrend * 10) / 10,
+        totalCO2Saved: co2Kg,
+        co2PerEmployee: 0,
+        monthlyCost: 0,
+        monthlySavings: Math.round(co2Kg * COST_PER_KG_CO2 * 100) / 100,
+        totalHabitsCompleted: 0,
+        activeEmployees: 0,
+        co2Trend: currentOverview?.esgTrendPercent ?? 0,
+        savingsTrend: 0,
       };
     } else {
       // Individual user/employee metrics
@@ -107,39 +124,33 @@ export const dashboardService = {
   },
 
   /**
-   * Get CO2 per employee breakdown (business only)
+   * Get CO2 per employee breakdown (business only).
+   * Employee-level breakdown requires a dedicated server endpoint — returns empty
+   * until /api/workplace/employee-breakdown is implemented.
    */
   async getCO2PerEmployee(
     businessId: string,
-    startDate?: string,
-    endDate?: string
+    _startDate?: string,
+    _endDate?: string
   ): Promise<EmployeeCO2Entry[]> {
-    const start = startDate || getFirstOfMonth();
-    const end = endDate || getEndOfMonth();
-
-    const stats = await businessService.getBusinessDashboardStats(
-      businessId,
-      start,
-      end
-    );
-
-    return stats.employeeBreakdown.map((emp) => ({
-      employeeId: emp.userId,
-      employeeName: emp.name,
-      co2Saved: emp.co2Saved,
-      habitsCompleted: emp.habitsCompleted,
-      streak: 0, // Would require additional query per employee
-    }));
+    // TODO: implement /api/workplace/employee-breakdown that returns per-employee
+    // CO2 data with date-range support. For now return empty array — this method
+    // is not called from any production page.
+    void businessId;
+    return [];
   },
 
   /**
-   * Get monthly trend data for the last N months
+   * Get monthly trend data for the last N months.
+   * For business users, cross-employee aggregation requires the Admin SDK and
+   * must be done server-side. Returns stub data until a dedicated trend endpoint
+   * is available.
    */
   async getMonthlyTrends(
     entityId: string,
     role: UserRole,
     months: number = 6,
-    businessId?: string
+    businessId?: string | null
   ): Promise<MonthlyTrend[]> {
     const trends: MonthlyTrend[] = [];
     const today = new Date();
@@ -155,14 +166,10 @@ export const dashboardService = {
       let co2 = 0;
       let habits = 0;
 
-      if (role === "business" && businessId) {
-        const stats = await businessService.getBusinessDashboardStats(
-          businessId,
-          startDate,
-          endDate
-        );
-        co2 = stats.totalCO2Saved;
-        habits = stats.totalHabitsCompleted;
+      if (role === "business") {
+        // TODO: implement /api/workplace/monthly-trends for date-range-aware
+        // business aggregations. Using 0 until available.
+        void businessId; void startDate; void endDate;
       } else {
         const stats = await userService.getUserDashboardStats(
           entityId,
