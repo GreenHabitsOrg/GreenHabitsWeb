@@ -35,6 +35,18 @@ export async function getWorkplaceOverview(
       .collection("members")
       .get();
 
+    if (membersSnap.empty) {
+      // Fall back to legacy employees subcollection before giving up.
+      const legacyEmployeesSnap = await db
+        .collection("businesses")
+        .doc(businessId)
+        .collection("employees")
+        .get();
+      if (legacyEmployeesSnap.empty) {
+        return buildEmptyOverview();
+      }
+    }
+
     const hasActiveMembers = membersSnap.docs.some((d) => d.data().status === "active");
 
     if (!hasActiveMembers) {
@@ -196,6 +208,16 @@ export async function getEmployeeTaskSummary(
     .doc(businessId)
     .collection("members")
     .get();
+
+  if (membersSnap.empty) {
+    // Check legacy employees subcollection before returning empty.
+    const legacyEmployeesSnap = await db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("employees")
+      .get();
+    if (legacyEmployeesSnap.empty) return [];
+  }
 
   const employeeUids: Array<{ uid: string; displayName: string }> = [];
 
