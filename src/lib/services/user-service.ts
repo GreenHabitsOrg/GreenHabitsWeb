@@ -32,6 +32,7 @@ export const userService = {
       uid: userId,
       email: userData.email || "",
       displayName: userData.displayName || "",
+      username: null,
       photoURL: userData.photoURL || null,
       phoneNumber: null,
       bio: null,
@@ -135,25 +136,30 @@ export const userService = {
       return { completions: [], totalCO2: 0, totalPoints: 0 };
     }
 
-    // Collect unique task IDs
-    const taskIds = [...new Set(snapshot.docs.map((d) => d.data().taskId as string))];
+    // Only fetch catalog docs for legacy completions that lack embedded fields.
+    // Modern completions written by the mobile app include co2SavedKg/pointsEarned
+    // directly, so we skip the catalog round-trip for them entirely.
+    const legacyDocs = snapshot.docs.filter(
+      (d) => d.data().co2SavedKg == null || d.data().pointsEarned == null
+    );
+    const legacyTaskIds = [...new Set(legacyDocs.map((d) => d.data().taskId as string))];
 
-    // Fetch task metadata in parallel
     const tasksData: Record<string, { co2: number; points: number; title: string; category: string }> = {};
-    await Promise.all(
-      taskIds.map(async (taskId) => {
-        const taskSnap = await db.collection("tasks").doc(taskId).get();
-        if (taskSnap.exists) {
-          const data = taskSnap.data()!;
-          tasksData[taskId] = {
-            co2: data.co2 || 0,
-            points: data.points || 0,
-            title: data.title || "Unknown",
-            category: data.category || "general",
+    if (legacyTaskIds.length > 0) {
+      const refs = legacyTaskIds.map((id) => db.collection("tasks").doc(id));
+      const taskSnaps = await db.getAll(...refs);
+      for (const snap of taskSnaps) {
+        if (snap.exists) {
+          const d = snap.data()!;
+          tasksData[snap.id] = {
+            co2: d.co2 || 0,
+            points: d.points || 0,
+            title: d.title || "Unknown",
+            category: d.category || "general",
           };
         }
-      })
-    );
+      }
+    }
 
     let totalCO2 = 0;
     let totalPoints = 0;
@@ -168,16 +174,22 @@ export const userService = {
 
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
-      const task = tasksData[data.taskId] || { co2: 0, points: 0, title: "Unknown", category: "general" };
-      totalCO2 += task.co2;
-      totalPoints += task.points;
+      const task = tasksData[data.taskId] ?? { co2: 0, points: 0, title: "Unknown", category: "general" };
+
+      // Prefer fields written at completion time (unified schema); fall back to task catalog
+      const co2 = (data.co2SavedKg as number | undefined) ?? task.co2;
+      const points = (data.pointsEarned as number | undefined) ?? task.points;
+      const category = (data.category as string | undefined) ?? task.category;
+
+      totalCO2 += co2;
+      totalPoints += points;
       completions.push({
-        date: data.date,
-        taskId: data.taskId,
-        co2: task.co2,
-        points: task.points,
+        date: data.date as string,
+        taskId: data.taskId as string,
+        co2,
+        points,
         title: task.title,
-        category: task.category,
+        category,
       });
     });
 
@@ -251,8 +263,15 @@ export const userGoalService = {
     }
 
     const snap = await query.get();
+
+    // Post-filter by specific taskIds if the goal targets particular tasks
+    const count =
+      goal.taskIds && goal.taskIds.length > 0
+        ? snap.docs.filter((d) => goal.taskIds!.includes(d.data().taskId as string)).length
+        : snap.size;
+
     await goalSnap.ref.update({
-      progress: snap.size,
+      progress: count,
       updatedAt: FieldValue.serverTimestamp(),
     });
   },

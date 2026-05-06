@@ -1,23 +1,27 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyFirebaseToken } from "@/lib/utils/verify-token";
 import { verifyBusinessAdmin } from "@/lib/services/authorization-service";
 import { createInvite } from "@/lib/services/invite-service";
+import { getAdminAuth } from "@/lib/firebase-admin";
 
-const CreateInviteSchema = z.object({
-  businessId: z.string().min(1),
-  email: z.string().email(),
-  role: z.enum(["employee", "manager"]),
-});
+const CreateInviteSchema = z
+  .object({
+    businessId: z.string().min(1),
+    email: z.string().email().optional(),
+    targetUid: z.string().min(1).optional(),
+    role: z.enum(["employee", "manager"]),
+  })
+  .refine((data) => data.email || data.targetUid, {
+    message: "Either email or targetUid must be provided",
+  });
 
 export async function POST(req: NextRequest) {
-  // Verify auth
   const uid = await verifyFirebaseToken(req);
   if (!uid) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Parse + validate body
   let body: unknown;
   try {
     body = await req.json();
@@ -30,9 +34,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { businessId, email, role } = parsed.data;
+  const { businessId, email: bodyEmail, targetUid, role } = parsed.data;
 
-  // Authorization: must be owner/admin
+  // Resolve the invitee's email — either passed directly or looked up by uid via Admin SDK.
+  let email: string;
+  if (bodyEmail) {
+    email = bodyEmail;
+  } else {
+    const userRecord = await getAdminAuth().getUser(targetUid!);
+    if (!userRecord.email) {
+      return NextResponse.json(
+        { error: "Target user has no email address" },
+        { status: 400 }
+      );
+    }
+    email = userRecord.email;
+  }
+
   const isAdmin = await verifyBusinessAdmin(uid, businessId);
   if (!isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

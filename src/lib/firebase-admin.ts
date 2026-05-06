@@ -19,9 +19,9 @@
 
 import "server-only";
 
-import * as admin from "firebase-admin";
-
-type App = admin.app.App;
+import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
+import { getAuth, type Auth } from "firebase-admin/auth";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 let _app: App | undefined;
 
@@ -29,28 +29,26 @@ function getAdminApp(): App {
   if (_app) return _app;
 
   // Guard against duplicate initialization (e.g. Next.js hot-reload in dev).
-  if (admin.apps.length > 0) {
-    _app = admin.apps[0]!;
+  if (getApps().length > 0) {
+    _app = getApps()[0]!;
     return _app;
   }
 
   const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 
   if (serviceAccountKey) {
-    let credential: admin.credential.Credential;
     try {
       const parsed = JSON.parse(serviceAccountKey);
-      credential = admin.credential.cert(parsed);
+      _app = initializeApp({ credential: cert(parsed) });
     } catch {
       throw new Error(
         "FIREBASE_SERVICE_ACCOUNT_KEY is set but could not be parsed as JSON. " +
           "Make sure it contains the full service account key object."
       );
     }
-    _app = admin.initializeApp({ credential });
   } else {
     // Fall back to Application Default Credentials (works on GCP, Cloud Run, etc.)
-    _app = admin.initializeApp();
+    _app = initializeApp();
   }
 
   return _app;
@@ -60,8 +58,8 @@ function getAdminApp(): App {
  * Firebase Admin Auth instance.
  * Use this to verify ID tokens server-side: `adminAuth.verifyIdToken(token)`.
  */
-export function getAdminAuth(): admin.auth.Auth {
-  return admin.auth(getAdminApp());
+export function getAdminAuth(): Auth {
+  return getAuth(getAdminApp());
 }
 
 /**
@@ -69,6 +67,6 @@ export function getAdminAuth(): admin.auth.Auth {
  * Use this for all server-side Firestore reads/writes.
  * Access is authoritative — security rules do NOT apply.
  */
-export function getAdminDb(): admin.firestore.Firestore {
-  return admin.firestore(getAdminApp());
+export function getAdminDb(): Firestore {
+  return getFirestore(getAdminApp());
 }

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
 import { dashboardService } from "@/lib/services/dashboard-service";
-import { userService } from "@/lib/services/user-client-service";
+import { useTaskCompletions } from "@/lib/hooks/useTaskCompletions";
+import { useValidationJobs } from "@/lib/hooks/useValidationJobs";
 import {
   workplaceAlertsMock,
   workplaceOverviewMock,
@@ -82,6 +83,12 @@ function WorkplaceOverviewCards() {
 
   return (
     <>
+      {workplaceOverviewMock.isMockData && (
+        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
+          <Info className="h-3 w-3" />
+          Demo data — connect your ESG data source to see live metrics
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Carbon Footprint"
@@ -463,11 +470,35 @@ function PersonalDashboard({
 export default function DashboardPage() {
   const { user, userProfile, role } = useAuth();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-  const [activityHistory, setActivityHistory] = useState<Array<{ date: string; [key: string]: unknown }>>([]);
   const [loading, setLoading] = useState(true);
 
+  // Compute the 140-day window once per render cycle. useMemo keeps the
+  // strings referentially stable so the hooks below don't re-subscribe on
+  // every render — the dates only change if the component is unmounted and
+  // remounted on a different calendar day.
+  const { startDateStr, endDateStr } = useMemo(() => {
+    const today = new Date();
+    const start = new Date();
+    start.setDate(today.getDate() - 140);
+    return {
+      startDateStr: start.toISOString().split("T")[0],
+      endDateStr: today.toISOString().split("T")[0],
+    };
+  }, []);
+
+  // Live task-completion stream — replaces the one-shot getUserDashboardStats
+  // call so the activity grid updates automatically when new completions land.
+  const { completions: activityHistory } = useTaskCompletions(
+    user?.uid,
+    startDateStr,
+    endDateStr,
+  );
+
+  // Live validation-job stream — drives the "Validation in progress" banner.
+  const { hasActiveJobs } = useValidationJobs(user?.uid);
+
   useEffect(() => {
-    async function fetchData() {
+    async function fetchMetrics() {
       if (!user || !userProfile) {
         setLoading(false);
         return;
@@ -480,19 +511,6 @@ export default function DashboardPage() {
           userProfile.businessId
         );
         setMetrics(data);
-
-        if (role !== "business") {
-          const today = new Date();
-          const startDate = new Date();
-          startDate.setDate(today.getDate() - 140);
-          
-          const historyStats = await userService.getUserDashboardStats(
-            user.uid,
-            startDate.toISOString().split("T")[0],
-            today.toISOString().split("T")[0]
-          );
-          setActivityHistory(historyStats.completions || []);
-        }
       } catch (error) {
         console.error("Error fetching dashboard metrics:", error);
       } finally {
@@ -500,7 +518,7 @@ export default function DashboardPage() {
       }
     }
 
-    fetchData();
+    fetchMetrics();
   }, [user, userProfile, role]);
 
   const currentRole = role || "user";
@@ -565,6 +583,12 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {hasActiveJobs && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+          Validation in progress — your stats will update automatically.
+        </div>
+      )}
 
       {isBusiness ? (
         <WorkplaceOverviewCards />

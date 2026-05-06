@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/context/auth-context";
-import { db } from "@/lib/firebase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +11,6 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgressRing } from "@/components/dashboard/progress-ring";
 import { Scope3EmissionsChart } from "@/components/dashboard/scope3-emissions-chart";
 import type { WorkplaceOverviewData } from "@/types/types";
-import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import {
   CloudOff,
   Leaf,
@@ -163,35 +161,28 @@ export default function WorkplaceOverviewPage() {
 
     setInviteLoading(true);
     try {
-      const usersRef = collection(db, "users");
-      const userQuery = query(
-        usersRef,
-        where("displayName", "==", username),
-        limit(1)
+      const idToken = await user.getIdToken();
+
+      // Use Admin SDK-backed search to avoid security rule violations on the users collection
+      const searchRes = await fetch(
+        `/api/users/search?displayName=${encodeURIComponent(username)}`,
+        { headers: { Authorization: `Bearer ${idToken}` } }
       );
-      const userSnap = await getDocs(userQuery);
-
-      if (userSnap.empty) {
-        setInviteError(`User \"${username}\" was not found.`);
-        return;
-      }
-
-      const targetUserData = userSnap.docs[0].data() as {
-        email?: string;
-        businessId?: string | null;
+      if (!searchRes.ok) throw new Error("User search failed. Please try again.");
+      const { user: foundUser } = (await searchRes.json()) as {
+        user: { uid: string; displayName: string; businessId?: string | null } | null;
       };
 
-      if (!targetUserData.email) {
-        setInviteError("Selected user does not have a valid email for invite delivery.");
+      if (!foundUser) {
+        setInviteError(`User "${username}" was not found.`);
         return;
       }
 
-      if (targetUserData.businessId === userProfile.businessId) {
+      if (foundUser.businessId === userProfile.businessId) {
         setInviteError("This user is already linked to your workplace.");
         return;
       }
 
-      const idToken = await user.getIdToken();
       const response = await fetch("/api/workplace/invites", {
         method: "POST",
         headers: {
@@ -200,7 +191,7 @@ export default function WorkplaceOverviewPage() {
         },
         body: JSON.stringify({
           businessId: userProfile.businessId,
-          email: targetUserData.email,
+          targetUid: foundUser.uid,
           role: "employee",
         }),
       });

@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   orderBy,
@@ -111,25 +112,38 @@ export const userService = {
       return { completions: [], totalCO2: 0, totalPoints: 0 };
     }
 
-    const taskIds = [
-      ...new Set(snapshot.docs.map((docSnap) => docSnap.data().taskId as string)),
+    // Only fetch catalog docs for legacy completions lacking embedded fields.
+    const legacyDocs = snapshot.docs.filter(
+      (docSnap) => docSnap.data().co2SavedKg == null || docSnap.data().pointsEarned == null
+    );
+    const legacyTaskIds = [
+      ...new Set(legacyDocs.map((docSnap) => docSnap.data().taskId as string)),
     ];
 
     const tasksData: Record<string, { co2: number; points: number; title: string; category: string }> = {};
-    await Promise.all(
-      taskIds.map(async (taskId) => {
-        const taskSnap = await getDoc(doc(db, "tasks", taskId));
-        if (taskSnap.exists()) {
-          const data = taskSnap.data();
-          tasksData[taskId] = {
-            co2: data.co2 || 0,
-            points: data.points || 0,
-            title: data.title || "Unknown",
-            category: data.category || "general",
-          };
-        }
-      })
-    );
+    if (legacyTaskIds.length > 0) {
+      // Client SDK `in` clause is capped at 30; split into chunks.
+      const chunks: string[][] = [];
+      for (let i = 0; i < legacyTaskIds.length; i += 30) {
+        chunks.push(legacyTaskIds.slice(i, i + 30));
+      }
+      await Promise.all(
+        chunks.map(async (chunk) => {
+          const snap = await getDocs(
+            query(collection(db, "tasks"), where(documentId(), "in", chunk))
+          );
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            tasksData[docSnap.id] = {
+              co2: d.co2 || 0,
+              points: d.points || 0,
+              title: d.title || "Unknown",
+              category: d.category || "general",
+            };
+          });
+        })
+      );
+    }
 
     let totalCO2 = 0;
     let totalPoints = 0;
@@ -144,22 +158,22 @@ export const userService = {
 
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
-      const task = tasksData[data.taskId] || {
-        co2: 0,
-        points: 0,
-        title: "Unknown",
-        category: "general",
-      };
+      const task = tasksData[data.taskId] ?? { co2: 0, points: 0, title: "Unknown", category: "general" };
 
-      totalCO2 += task.co2;
-      totalPoints += task.points;
+      // Prefer fields written at completion time (unified schema); fall back to task catalog
+      const co2 = (data.co2SavedKg as number | undefined) ?? task.co2;
+      const points = (data.pointsEarned as number | undefined) ?? task.points;
+      const category = (data.category as string | undefined) ?? task.category;
+
+      totalCO2 += co2;
+      totalPoints += points;
       completions.push({
-        date: data.date,
-        taskId: data.taskId,
-        co2: task.co2,
-        points: task.points,
+        date: data.date as string,
+        taskId: data.taskId as string,
+        co2,
+        points,
         title: task.title,
-        category: task.category,
+        category,
       });
     });
 
@@ -218,8 +232,15 @@ export const userGoalService = {
     }
 
     const snap = await getDocs(completionsQuery);
+
+    // Post-filter by specific taskIds if the goal targets particular tasks
+    const count =
+      goal.taskIds && goal.taskIds.length > 0
+        ? snap.docs.filter((d) => goal.taskIds!.includes(d.data().taskId as string)).length
+        : snap.size;
+
     await updateDoc(goalRef, {
-      progress: snap.size,
+      progress: count,
       updatedAt: serverTimestamp(),
     });
   },

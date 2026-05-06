@@ -33,7 +33,7 @@
           },
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"$f\" | grep -qE '\\.(js|jsx|ts|tsx)$' && npx eslint \"$f\" 2>&1 | head -30 || true; }",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"$f\" | grep -qE '\\\\.(js|jsx|ts|tsx)$' && { root=\"$f\"; while [ ! -d \"$root/node_modules\" ] && [ \"$root\" != \"/\" ]; do root=$(dirname \"$root\"); done; eslint_bin=\"$root/node_modules/.bin/eslint\"; [ -x \"$eslint_bin\" ] && \"$eslint_bin\" \"$f\" 2>&1 | head -30 || true; } || true; }",
             "statusMessage": "Running ESLint"
           },
           {
@@ -49,7 +49,7 @@
           },
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; if echo \"$f\" | grep -qE '\\.(ts|tsx)$'; then issues=\"\"; lint_out=$(npx eslint \"$f\" --format compact 2>&1 | head -10); [ -n \"$lint_out\" ] && issues=\"ESLint: $lint_out\"; if ! prettier --check \"$f\" >/dev/null 2>&1; then issues=\"${issues:+$issues | }Prettier: needs formatting\"; fi; [ -n \"$issues\" ] && jq -n --arg i \"$issues\" '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":$i}}'; fi; } || true",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; if echo \"$f\" | grep -qE '\\\\.(ts|tsx)$'; then issues=\"\"; root=\"$f\"; while [ ! -d \"$root/node_modules\" ] && [ \"$root\" != \"/\" ]; do root=$(dirname \"$root\"); done; eslint_bin=\"$root/node_modules/.bin/eslint\"; lint_out=$([ -x \"$eslint_bin\" ] && \"$eslint_bin\" \"$f\" --format compact 2>&1 | head -10 || true); [ -n \"$lint_out\" ] && issues=\"ESLint: $lint_out\"; if ! prettier --check \"$f\" >/dev/null 2>&1; then issues=\"${issues:+$issues | }Prettier: needs formatting\"; fi; [ -n \"$issues\" ] && jq -n --arg i \"$issues\" '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":$i}}'; fi; } || true",
             "statusMessage": "TypeScript quality check"
           }
         ]

@@ -35,22 +35,9 @@ export async function getWorkplaceOverview(
       .collection("members")
       .get();
 
-    let hasActiveMembers = false;
-    if (!membersSnap.empty) {
-      hasActiveMembers = membersSnap.docs.some((d) => d.data().status === "active");
-    }
+    const hasActiveMembers = membersSnap.docs.some((d) => d.data().status === "active");
 
-    let hasLegacyEmployees = false;
     if (!hasActiveMembers) {
-      const legacyEmployeesSnap = await db
-        .collection("businesses")
-        .doc(businessId)
-        .collection("employees")
-        .get();
-      hasLegacyEmployees = !legacyEmployeesSnap.empty;
-    }
-
-    if (!hasActiveMembers && !hasLegacyEmployees) {
       return buildEmptyOverview();
     }
 
@@ -210,34 +197,20 @@ export async function getEmployeeTaskSummary(
     .collection("members")
     .get();
 
-  let employeeUids: Array<{ uid: string; displayName: string }> = [];
+  const employeeUids: Array<{ uid: string; displayName: string }> = [];
 
-  if (!membersSnap.empty) {
-    // New path: members subcollection
-    await Promise.all(
-      membersSnap.docs
-        .filter((d) => d.data().status === "active")
-        .map(async (memberDoc) => {
-          const uid = memberDoc.id;
-          const userSnap = await db.collection("users").doc(uid).get();
-          const displayName = userSnap.exists
-            ? userSnap.data()?.displayName || uid
-            : uid;
-          employeeUids.push({ uid, displayName });
-        })
-    );
-  } else {
-    // Legacy path: employees subcollection
-    const empSnap = await db
-      .collection("businesses")
-      .doc(businessId)
-      .collection("employees")
-      .get();
-    employeeUids = empSnap.docs.map((d) => ({
-      uid: d.data().userId as string,
-      displayName: d.data().displayName as string,
-    }));
-  }
+  await Promise.all(
+    membersSnap.docs
+      .filter((d) => d.data().status === "active")
+      .map(async (memberDoc) => {
+        const uid = memberDoc.id;
+        const userSnap = await db.collection("users").doc(uid).get();
+        const displayName = userSnap.exists
+          ? userSnap.data()?.displayName || uid
+          : uid;
+        employeeUids.push({ uid, displayName });
+      })
+  );
 
   if (employeeUids.length === 0) return [];
 

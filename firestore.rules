@@ -48,8 +48,16 @@ service cloud.firestore {
     //             to any logged-in user.
     match /users/{userId} {
       allow read: if isAuthenticated() && request.auth.uid == userId;
-      allow create: if isAuthenticated() && request.auth.uid == userId;
-      allow update: if isAuthenticated() && request.auth.uid == userId;
+      // Clients may only create their own profile with a known role and
+      // isPremium=false — premium status is set server-side via Admin SDK only.
+      allow create: if isAuthenticated() && request.auth.uid == userId
+        && request.resource.data.role in ['user', 'employee', 'business']
+        && request.resource.data.isPremium == false;
+      // role and isPremium are immutable from the client; any update that
+      // tries to change them is rejected even if the user owns the document.
+      allow update: if isAuthenticated() && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.isPremium == resource.data.isPremium;
 
       // Task completions — own user only.
       // SECURITY FIX (P1): Removed isBusinessAdmin() role shortcut which allowed
@@ -66,7 +74,15 @@ service cloud.firestore {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // B2C social features
+      // Push notification tokens — owner only
+      match /deviceTokens/{token} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      }
+
+      // B2C social features — M1: written and read by the mobile app only.
+      // The web dashboard never reads these subcollections; access is
+      // restricted to the owning B2C user so no cross-user graph traversal
+      // is possible from the client SDK.
       match /friends/{friendId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
       }
@@ -75,6 +91,15 @@ service cloud.firestore {
       }
       match /friendRequestsReceived/{senderId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+      }
+
+      // Daily task cache — M8: session persistence for cross-device consistency.
+      // The mobile app's 3-tier resolver (AsyncStorage → Firestore → generate)
+      // writes the deterministic daily set once per day so the same tasks appear
+      // on every device. The web app never writes here; reads are owner-only.
+      match /dailyTasks/{date} {
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        allow write: if isAuthenticated() && request.auth.uid == userId;
       }
     }
 
@@ -195,8 +220,13 @@ service cloud.firestore {
     // a task. Without this rule, all reads would be denied, breaking the
     // task validation lifecycle.
     // Write is always denied — the Python Cloud Function uses Admin SDK.
+    // The per-document userId check on list means any query without a
+    // matching where("userId","==",uid) filter is rejected by Firestore
+    // at query-planning time (it cannot guarantee all docs satisfy the rule).
     match /validation_jobs/{jobId} {
-      allow read: if isAuthenticated() &&
+      allow get: if isAuthenticated() &&
+        request.auth.uid == resource.data.userId;
+      allow list: if isAuthenticated() &&
         request.auth.uid == resource.data.userId;
       allow write: if false;
     }

@@ -201,6 +201,7 @@ export interface TaskCompletion {
 // Workplace Overview (ESG Dashboard)
 // ═══════════════════════════════════════
 export interface WorkplaceOverviewData {
+  isMockData?: boolean;
   totalCarbonFootprintTons: number;
   renewableEnergyPercent: number;
   overallEsgScore: number;
@@ -274,6 +275,7 @@ export interface UserGoal {
   id: string;
   title: string;
   category?: string;
+  taskIds?: string[];
   target: number;
   progress: number;
   periodLabel: string;

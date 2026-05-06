@@ -30,6 +30,7 @@ export interface GoalItem {
 }
 
 export const workplaceOverviewMock = {
+  isMockData: true,
   totalCarbonFootprintTons: 286.4,
   renewableEnergyPercent: 61,
   energy: {

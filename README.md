@@ -15,7 +15,7 @@ The primary marketing, landing, and dashboard platform for **GreenHabits** — a
 
 | Category | Technology |
 |---|---|
-| Framework | Next.js 15 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Language | TypeScript |
 | Backend | Firebase (Auth, Firestore) |
 | Styling | Vanilla CSS modules + Tailwind CSS v4 |
@@ -46,16 +46,14 @@ The primary marketing, landing, and dashboard platform for **GreenHabits** — a
 ## Getting Started
 
 ### 1. Prerequisites
-- Node.js 18+
-- npm
+- Node.js 24.15.0 (see `.nvmrc`)
+- npm 11.12.1
 
 ### 2. Configuration & Setup
 Unlike typical Next.js apps, this platform fetches its environment variables at *runtime* rather than baking them in. You must configure your local environment correctly:
 
 1. Duplicate `.env.example` to `.env`
-2. Fill your `.env` file with your Firebase configuration.
-   **Crucial Note**: Do *not* prefix these with `NEXT_PUBLIC_`. Just use `FIREBASE_API_KEY`, etc.
-3. The server layout component will securely inject these variables directly into the browser's memory footprint when the page initializes.
+2. The server layout component will securely inject these variables directly into the browser's memory footprint when the page initializes.
 
 ### 3. Installation
 
@@ -70,6 +68,20 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Troubleshooting Runbook
+
+Use this fixed sequence for consistent local triage:
+
+```bash
+npm ci
+npm run lint
+timeout 30s npm run dev
+```
+
+1. `npm ci` restores dependencies from lockfile to remove local drift.
+2. `npm run lint` catches static/config errors before runtime debugging.
+3. `timeout 30s npm run dev` verifies Next.js dev boot and exits automatically.
 
 ## Available Scripts
 

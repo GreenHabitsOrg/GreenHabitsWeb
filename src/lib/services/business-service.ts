@@ -5,7 +5,6 @@ import {
   updateDoc,
   collection,
   getDocs,
-  addDoc,
   query,
   where,
   serverTimestamp,
@@ -104,20 +103,15 @@ export const businessService = {
       displayName: string;
     }
   ): Promise<void> {
-    // Add to businessEmployees sub-collection
-    const employeesRef = collection(
-      db,
-      "businesses",
-      businessId,
-      "employees"
-    );
-    await addDoc(employeesRef, {
-      userId: employeeData.userId,
+    const memberRef = doc(db, "businesses", businessId, "members", employeeData.userId);
+    await setDoc(memberRef, {
+      uid: employeeData.userId,
       email: employeeData.email,
       displayName: employeeData.displayName,
+      role: "employee",
+      status: "active",
       joinedAt: serverTimestamp(),
-      isActive: true,
-    });
+    }, { merge: true });
 
     // Update employee count
     const businessRef = doc(db, "businesses", businessId);
@@ -154,13 +148,8 @@ export const businessService = {
       isActive: boolean;
     }>
   > {
-    const employeesRef = collection(
-      db,
-      "businesses",
-      businessId,
-      "employees"
-    );
-    const snapshot = await getDocs(employeesRef);
+    const membersRef = collection(db, "businesses", businessId, "members");
+    const snapshot = await getDocs(membersRef);
 
     const employees: Array<{
       userId: string;
@@ -171,12 +160,14 @@ export const businessService = {
 
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
-      employees.push({
-        userId: data.userId,
-        email: data.email,
-        displayName: data.displayName,
-        isActive: data.isActive ?? true,
-      });
+      if (data.status === "active" || data.status == null) {
+        employees.push({
+          userId: docSnap.id,
+          email: data.email ?? "",
+          displayName: data.displayName ?? docSnap.id,
+          isActive: data.status !== "inactive",
+        });
+      }
     });
 
     return employees;
