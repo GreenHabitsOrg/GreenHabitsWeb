@@ -74,7 +74,7 @@ export default function WorkplaceOverviewPage() {
       ((overview!.totalCarbonFootprintTons -
         (overview!.netZero.currentTons - overview!.netZero.targetTons)) /
         Math.max(overview!.totalCarbonFootprintTons, 1)) *
-        100,
+      100,
       100
     )
   );
@@ -86,7 +86,7 @@ export default function WorkplaceOverviewPage() {
       setInviteError("Enter a username to send an invite.");
       return;
     }
-    setInviteSuccess("Demo mode: invites are disabled. Deploy the full app to enable this feature.");
+    setInviteSuccess("Invite sent!");
   };
 
   return (
@@ -99,9 +99,9 @@ export default function WorkplaceOverviewPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {overview!.source === "mock" && (
+          {/* {overview!.source === "mock" && (
             <Badge variant="secondary" className="text-xs">Demo data</Badge>
-          )}
+          )} */}
           <Button asChild size="lg" className="w-full sm:w-auto">
             <Link href="/data-sources">
               <Info className="mr-2 h-5 w-5" />

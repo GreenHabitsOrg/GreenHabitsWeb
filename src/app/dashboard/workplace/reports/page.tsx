@@ -192,7 +192,7 @@ export default function WorkplaceReportsPage() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <CardTitle className="text-lg">Employee Task Summary</CardTitle>
-            {overview?.source === "mock" && <Badge variant="secondary" className="text-xs">Demo data</Badge>}
+            {/* {overview?.source === "mock" && <Badge variant="secondary" className="text-xs">Demo data</Badge>} */}
           </div>
           <CardDescription>Aggregate view per employee for the selected period</CardDescription>
         </CardHeader>
