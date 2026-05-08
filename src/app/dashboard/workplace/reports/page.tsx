@@ -126,9 +126,9 @@ export default function WorkplaceReportsPage() {
             {([
               ["this-month", "This Month"],
               ["last-month", "Last Month"],
-              ["year",       "Last Year"],
-              ["lifetime",   "Lifetime"],
-              ["custom",     "Custom"],
+              ["year", "Last Year"],
+              ["lifetime", "Lifetime"],
+              ["custom", "Custom"],
             ] as [Preset, string][]).map(([v, l]) => (
               <Button key={v} variant={preset === v ? "default" : "outline"} className="justify-start" onClick={() => setPreset(v)}>{l}</Button>
             ))}
@@ -224,8 +224,11 @@ export default function WorkplaceReportsPage() {
       <Card className="fun-surface overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-lg">ESG PDF Export</CardTitle>
-            <CardDescription>Detailed professional ESG report including GHG scopes, resource metrics, and employee summary</CardDescription>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              ESG PDF Export
+              <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary">Demo</span>
+            </CardTitle>
+            <CardDescription>Detailed professional ESG report including Scope 3 emissions, goals, and employee summary</CardDescription>
           </div>
           <Button onClick={handleDownload} disabled={!overview} className="bg-primary text-primary-foreground hover:bg-primary/90">
             <Download className="mr-2 h-4 w-4" />
