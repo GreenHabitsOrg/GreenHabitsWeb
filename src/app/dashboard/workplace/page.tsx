@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useAuth } from "@/lib/context/auth-context";
-import { db } from "@/lib/firebase";
+import { useState } from "react";
+import { workplaceMockOverviewFull } from "@/lib/services/dashboard-mock-data";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +11,6 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgressRing } from "@/components/dashboard/progress-ring";
 import { Scope3EmissionsChart } from "@/components/dashboard/scope3-emissions-chart";
 import type { WorkplaceOverviewData } from "@/types/types";
-import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import {
   CloudOff,
   Leaf,
@@ -20,7 +18,6 @@ import {
   AlertTriangle,
   Zap,
   Info,
-  Loader2,
 } from "lucide-react";
 
 const EMPTY_BUSINESS_OVERVIEW: WorkplaceOverviewData = {
@@ -59,165 +56,37 @@ const EMPTY_BUSINESS_OVERVIEW: WorkplaceOverviewData = {
 };
 
 export default function WorkplaceOverviewPage() {
-  const { user, userProfile, role } = useAuth();
-  const [overview, setOverview] = useState<WorkplaceOverviewData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [overview] = useState<WorkplaceOverviewData | null>(workplaceMockOverviewFull);
   const [inviteUsername, setInviteUsername] = useState("");
-  const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteError, setInviteError] = useState("");
   const [inviteSuccess, setInviteSuccess] = useState("");
 
-  useEffect(() => {
-    async function load() {
-      if (!userProfile?.businessId) {
-        if (role === "business") {
-          setOverview(EMPTY_BUSINESS_OVERVIEW);
-        }
-        setLoading(false);
-        return;
-      }
-      try {
-        const idToken = await user?.getIdToken();
-        if (!idToken) {
-          throw new Error("Missing auth token");
-        }
-
-        const response = await fetch(
-          `/api/workplace/overview?businessId=${encodeURIComponent(userProfile.businessId)}`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch workplace overview");
-        }
-
-        const data = (await response.json()) as WorkplaceOverviewData;
-        setOverview(data);
-      } catch (err) {
-        console.error("Failed to load workplace overview:", err);
-        if (role === "business") {
-          setOverview(EMPTY_BUSINESS_OVERVIEW);
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [user, userProfile?.businessId, role]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!overview) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold">Workplace Overview</h1>
-        <p className="text-muted-foreground">
-          No workplace linked to your account. An organization must invite you first.
-        </p>
-      </div>
-    );
-  }
-
-  const scope3TrendData = overview.scopeEmissions.map((item) => ({
+  const scope3TrendData = overview!.scopeEmissions.map((item) => ({
     month: item.month,
     value: item.scope3,
   }));
 
-  const totalScope = overview.scopeEmissions.reduce((s, m) => s + m.scope3, 0);
+  const totalScope = overview!.scopeEmissions.reduce((s, m) => s + m.scope3, 0);
 
   const netZeroProgress = Math.max(
     0,
     Math.min(
-      ((overview.totalCarbonFootprintTons -
-        (overview.netZero.currentTons - overview.netZero.targetTons)) /
-        Math.max(overview.totalCarbonFootprintTons, 1)) *
+      ((overview!.totalCarbonFootprintTons -
+        (overview!.netZero.currentTons - overview!.netZero.targetTons)) /
+        Math.max(overview!.totalCarbonFootprintTons, 1)) *
         100,
       100
     )
   );
 
-  const handleSendInvite = async () => {
-    const username = inviteUsername.trim();
+  const handleSendInvite = () => {
     setInviteError("");
     setInviteSuccess("");
-
-    if (!username) {
+    if (!inviteUsername.trim()) {
       setInviteError("Enter a username to send an invite.");
       return;
     }
-
-    if (!userProfile?.businessId || !user?.uid) {
-      setInviteError("Business context is missing. Please refresh and try again.");
-      return;
-    }
-
-    setInviteLoading(true);
-    try {
-      const usersRef = collection(db, "users");
-      const userQuery = query(
-        usersRef,
-        where("displayName", "==", username),
-        limit(1)
-      );
-      const userSnap = await getDocs(userQuery);
-
-      if (userSnap.empty) {
-        setInviteError(`User \"${username}\" was not found.`);
-        return;
-      }
-
-      const targetUserData = userSnap.docs[0].data() as {
-        email?: string;
-        businessId?: string | null;
-      };
-
-      if (!targetUserData.email) {
-        setInviteError("Selected user does not have a valid email for invite delivery.");
-        return;
-      }
-
-      if (targetUserData.businessId === userProfile.businessId) {
-        setInviteError("This user is already linked to your workplace.");
-        return;
-      }
-
-      const idToken = await user.getIdToken();
-      const response = await fetch("/api/workplace/invites", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          businessId: userProfile.businessId,
-          email: targetUserData.email,
-          role: "employee",
-        }),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json()) as { error?: string };
-        throw new Error(body.error || "Failed to create invite");
-      }
-
-      setInviteSuccess(`Invite sent to ${username}.`);
-      setInviteUsername("");
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to send invite.";
-      setInviteError(message);
-    } finally {
-      setInviteLoading(false);
-    }
+    setInviteSuccess("Demo mode: invites are disabled. Deploy the full app to enable this feature.");
   };
 
   return (
@@ -230,7 +99,7 @@ export default function WorkplaceOverviewPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {overview.source === "mock" && (
+          {overview!.source === "mock" && (
             <Badge variant="secondary" className="text-xs">Demo data</Badge>
           )}
           <Button asChild size="lg" className="w-full sm:w-auto">
@@ -246,28 +115,28 @@ export default function WorkplaceOverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Carbon Footprint"
-          value={`${overview.totalCarbonFootprintTons.toFixed(1)} tCO₂e`}
+          value={`${overview!.totalCarbonFootprintTons.toFixed(1)} tCO₂e`}
           subtitle="Current cycle"
           icon={<CloudOff className="h-6 w-6" />}
           variant="green"
         />
         <StatCard
           title="ESG Score"
-          value={`${overview.overallEsgScore}/100`}
-          subtitle={`${overview.esgTrendPercent > 0 ? "+" : ""}${overview.esgTrendPercent}% YoY`}
+          value={`${overview!.overallEsgScore}/100`}
+          subtitle={`${overview!.esgTrendPercent > 0 ? "+" : ""}${overview!.esgTrendPercent}% YoY`}
           icon={<TrendingUp className="h-6 w-6" />}
           variant="blue"
         />
         <StatCard
           title="Renewable Share"
-          value={`${overview.renewableEnergyPercent}%`}
+          value={`${overview!.renewableEnergyPercent}%`}
           subtitle="Energy mix"
           icon={<Zap className="h-6 w-6" />}
           variant="amber"
         />
         <StatCard
           title="Net-Zero Target"
-          value={overview.netZero.targetYear}
+          value={overview!.netZero.targetYear}
           subtitle="Objective year"
           icon={<Leaf className="h-6 w-6" />}
           variant="teal"
@@ -294,14 +163,14 @@ export default function WorkplaceOverviewPage() {
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-2 pt-2">
             <ProgressRing
-              value={overview.renewableEnergyPercent}
+              value={overview!.renewableEnergyPercent}
               size={160}
               color="currentColor"
               label="Renewable"
-              sublabel={`${overview.renewableEnergyPercent}%`}
+              sublabel={`${overview!.renewableEnergyPercent}%`}
             />
             <p className="text-xs text-muted-foreground">
-              Fossil share {overview.energy.fossilPercent}%
+              Fossil share {overview!.energy.fossilPercent}%
             </p>
           </CardContent>
         </Card>
@@ -317,7 +186,7 @@ export default function WorkplaceOverviewPage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Current emissions</span>
-                <span className="font-medium">{overview.netZero.currentTons.toFixed(1)} tCO₂e</span>
+                <span className="font-medium">{overview!.netZero.currentTons.toFixed(1)} tCO₂e</span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-primary/10">
                 <div
@@ -326,8 +195,8 @@ export default function WorkplaceOverviewPage() {
                 />
               </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Target: {overview.netZero.targetTons} tCO₂e</span>
-                <span>Goal year: {overview.netZero.targetYear}</span>
+                <span>Target: {overview!.netZero.targetTons} tCO₂e</span>
+                <span>Goal year: {overview!.netZero.targetYear}</span>
               </div>
             </div>
           </CardContent>
@@ -338,10 +207,10 @@ export default function WorkplaceOverviewPage() {
             <CardTitle className="text-lg">Key Alerts</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {overview.alerts.length === 0 ? (
+            {overview!.alerts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No active alerts.</p>
             ) : (
-              overview.alerts.map((alert) => (
+              overview!.alerts.map((alert) => (
                 <div key={alert.id} className="rounded-lg border border-border/50 p-3">
                   <p className="mb-1 inline-flex items-center gap-1 text-xs font-semibold uppercase text-chart-5">
                     <AlertTriangle className="h-3 w-3" />
@@ -369,12 +238,8 @@ export default function WorkplaceOverviewPage() {
               value={inviteUsername}
               onChange={(e) => setInviteUsername(e.target.value)}
             />
-            <Button
-              onClick={handleSendInvite}
-              disabled={inviteLoading || !inviteUsername.trim()}
-              className="sm:w-auto"
-            >
-              {inviteLoading ? "Sending..." : "Send Invite"}
+            <Button onClick={handleSendInvite} disabled={!inviteUsername.trim()} className="sm:w-auto">
+              Send Invite
             </Button>
           </div>
           {inviteError && (

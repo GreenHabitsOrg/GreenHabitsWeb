@@ -1,20 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAuth } from "@/lib/context/auth-context";
+import { useMemo, useState } from "react";
+import { workplaceMockOverviewFull, workplaceReportEntriesMockFull, MOCK_COMPANY_NAME } from "@/lib/services/dashboard-mock-data";
 import { downloadBusinessEsgPdf } from "@/lib/services/pdf-export";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Download, Loader2 } from "lucide-react";
+import { Download } from "lucide-react";
 import type { WorkplaceOverviewData } from "@/types/types";
 
-type Preset = "last-month" | "year" | "lifetime" | "custom";
+type Preset = "this-month" | "last-month" | "year" | "lifetime" | "custom";
 
 function getDateRange(preset: Preset, customFrom: string, customTo: string) {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
+  if (preset === "this-month") {
+    const y = now.getFullYear(), m = now.getMonth();
+    const last = new Date(y, m + 1, 0).getDate();
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    return { start: `${y}-${pad2(m + 1)}-01`, end: `${y}-${pad2(m + 1)}-${last}` };
+  }
   if (preset === "last-month") {
     const pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const pme = new Date(now.getFullYear(), now.getMonth(), 0);
@@ -31,77 +37,48 @@ function getDateRange(preset: Preset, customFrom: string, customTo: string) {
 }
 
 export default function WorkplaceReportsPage() {
-  const { user, userProfile } = useAuth();
-  const businessId = userProfile?.businessId ?? "";
-  const companyName = "Organization"; // placeholder until business profile is loaded
-
-  const [preset, setPreset] = useState<Preset>("year");
+  const companyName = MOCK_COMPANY_NAME;
+  const [overview] = useState<WorkplaceOverviewData | null>(workplaceMockOverviewFull);
+  const [preset, setPreset] = useState<Preset>("this-month");
   const [hideIdentities, setHideIdentities] = useState(true);
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState(new Date().toISOString().slice(0, 10));
 
-  const [overview, setOverview] = useState<WorkplaceOverviewData | null>(null);
-  const [entries, setEntries] = useState<Array<{
-    label: string; co2SavedKg: number; habitsCompleted: number; date: string; category: string; task: string; points: number;
-  }>>([]);
-  const [loading, setLoading] = useState(false);
-
   const { start, end } = useMemo(() => getDateRange(preset, customFrom, customTo), [preset, customFrom, customTo]);
 
   const periodLabel = useMemo(() => {
-    const labels: Record<Preset, string> = { "last-month": "Last Month", year: "Last Year", lifetime: "Lifetime", custom: `${start} to ${end}` };
+    const labels: Record<Preset, string> = {
+      "this-month": "May 2026",
+      "last-month": "Last Month",
+      year: "Last Year",
+      lifetime: "Lifetime",
+      custom: `${start} to ${end}`,
+    };
     return labels[preset];
   }, [preset, start, end]);
 
-  const fetchData = useCallback(async () => {
-    if (!businessId || !user) return;
-    setLoading(true);
-    try {
-      const idToken = await user.getIdToken();
-
-      const [overviewRes, summaryRes] = await Promise.all([
-        fetch(`/api/workplace/overview?businessId=${encodeURIComponent(businessId)}`, {
-          headers: { Authorization: `Bearer ${idToken}` },
-        }),
-        fetch(
-          `/api/workplace/reports/summary?businessId=${encodeURIComponent(businessId)}&startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}&hideIdentities=${hideIdentities}`,
-          {
-            headers: { Authorization: `Bearer ${idToken}` },
-          }
-        ),
-      ]);
-
-      if (!overviewRes.ok) {
-        throw new Error("Failed to load workplace overview");
-      }
-
-      if (!summaryRes.ok) {
-        throw new Error("Failed to load workplace report summary");
-      }
-
-      const ov = (await overviewRes.json()) as WorkplaceOverviewData;
-      const summaryData = (await summaryRes.json()) as {
-        entries: Array<{
-          label: string;
-          co2SavedKg: number;
-          habitsCompleted: number;
-          date: string;
-          category: string;
-          task: string;
-          points: number;
-        }>;
-      };
-
-      setOverview(ov);
-      setEntries(summaryData.entries || []);
-    } catch (err) {
-      console.error("Failed to load workplace reports:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, businessId, start, end, hideIdentities]);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const entries = useMemo(() => {
+    const { start, end } = getDateRange(preset, customFrom, customTo);
+    const nameToAnon = new Map<string, string>();
+    let idx = 0;
+    return workplaceReportEntriesMockFull
+      .filter(e => e.date >= start && e.date <= end)
+      .map(e => {
+        if (!nameToAnon.has(e.employeeName)) {
+          idx++;
+          nameToAnon.set(e.employeeName, `Employee ${String(idx).padStart(3, "0")}`);
+        }
+        return {
+          label: hideIdentities ? nameToAnon.get(e.employeeName)! : e.employeeName,
+          co2SavedKg: e.co2SavedKg,
+          habitsCompleted: 1,
+          date: e.date,
+          category: e.category,
+          task: e.task,
+          points: e.points,
+        };
+      });
+  }, [preset, customFrom, customTo, hideIdentities]);
 
   const summary = useMemo(() => ({
     totalCO2: entries.reduce((s, e) => s + e.co2SavedKg, 0),
@@ -146,8 +123,14 @@ export default function WorkplaceReportsPage() {
           <CardDescription>Select period and identity visibility</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {([["last-month", "Last Month"], ["year", "Last Year"], ["lifetime", "Lifetime"], ["custom", "Custom"]] as [Preset, string][]).map(([v, l]) => (
+          <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {([
+              ["this-month", "This Month"],
+              ["last-month", "Last Month"],
+              ["year",       "Last Year"],
+              ["lifetime",   "Lifetime"],
+              ["custom",     "Custom"],
+            ] as [Preset, string][]).map(([v, l]) => (
               <Button key={v} variant={preset === v ? "default" : "outline"} className="justify-start" onClick={() => setPreset(v)}>{l}</Button>
             ))}
           </div>
@@ -184,10 +167,7 @@ export default function WorkplaceReportsPage() {
             <Label htmlFor="hide-ids" className="text-sm cursor-pointer">Hide employee identities in report (default: on)</Label>
           </div>
 
-          <Button onClick={fetchData} variant="outline" disabled={loading} className="w-full sm:w-auto">
-            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {loading ? "Loading..." : "Apply"}
-          </Button>
+          <Button variant="outline" className="w-full sm:w-auto">Apply</Button>
         </CardContent>
       </Card>
 
@@ -200,12 +180,8 @@ export default function WorkplaceReportsPage() {
         ].map(({ value, label, color }) => (
           <Card key={label} className="fun-surface">
             <CardContent className="p-5 text-center">
-              {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /> : (
-                <>
-                  <p className={`text-3xl font-bold ${color}`}>{value}</p>
-                  <p className="text-xs text-muted-foreground">{label}</p>
-                </>
-              )}
+              <p className={`text-3xl font-bold ${color}`}>{value}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
             </CardContent>
           </Card>
         ))}
@@ -233,9 +209,7 @@ export default function WorkplaceReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></td></tr>
-                ) : byEmployee.length === 0 ? (
+                {byEmployee.length === 0 ? (
                   <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">No employee data for this period.</td></tr>
                 ) : byEmployee.map((row) => (
                   <tr key={row.label} className="border-b border-border/40 last:border-0">
@@ -259,7 +233,7 @@ export default function WorkplaceReportsPage() {
             <CardTitle className="text-lg">ESG PDF Export</CardTitle>
             <CardDescription>Detailed professional ESG report including GHG scopes, resource metrics, and employee summary</CardDescription>
           </div>
-          <Button onClick={handleDownload} disabled={loading || !overview} className="bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button onClick={handleDownload} disabled={!overview} className="bg-primary text-primary-foreground hover:bg-primary/90">
             <Download className="mr-2 h-4 w-4" />
             Download ESG PDF
           </Button>
