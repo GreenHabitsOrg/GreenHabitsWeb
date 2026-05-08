@@ -115,7 +115,7 @@ export default function WorkplaceOverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Carbon Footprint"
-          value={`${overview!.totalCarbonFootprintTons.toFixed(1)} tCO₂e`}
+          value={`${overview!.totalCarbonFootprintTons.toFixed(1)} kg CO₂`}
           subtitle="Current cycle"
           icon={<CloudOff className="h-6 w-6" />}
           variant="green"
@@ -152,7 +152,7 @@ export default function WorkplaceOverviewPage() {
           <CardContent>
             <Scope3EmissionsChart data={scope3TrendData} />
             <div className="mt-3 text-xs text-muted-foreground">
-              6-month Scope 3 aggregate: {totalScope.toFixed(1)} tCO₂e
+              8-month Scope 3 aggregate: {totalScope.toFixed(1)} kg CO₂
             </div>
           </CardContent>
         </Card>
@@ -168,7 +168,7 @@ export default function WorkplaceOverviewPage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Current emissions</span>
-                <span className="font-medium">{overview!.netZero.currentTons.toFixed(1)} tCO₂e</span>
+                <span className="font-medium">{overview!.netZero.currentTons.toFixed(1)} kg CO₂</span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-primary/10">
                 <div
@@ -177,7 +177,7 @@ export default function WorkplaceOverviewPage() {
                 />
               </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Target: {overview!.netZero.targetTons} tCO₂e</span>
+                <span>Target: {overview!.netZero.targetTons} kg CO₂</span>
                 <span>Goal year: {overview!.netZero.targetYear}</span>
               </div>
             </div>

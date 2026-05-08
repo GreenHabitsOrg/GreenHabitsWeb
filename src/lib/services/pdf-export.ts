@@ -158,10 +158,10 @@ export function downloadBusinessEsgPdf(input: BusinessEsgPdfInput) {
   line(document, "ESG Overview", y, true, 12);
   y += 8;
   const ov = input.overview;
-  line(document, `Total Carbon Footprint: ${ov.totalCarbonFootprintTons.toFixed(1)} tCO₂e`, y); y += 6;
+  line(document, `Total Carbon Footprint: ${ov.totalCarbonFootprintTons.toFixed(1)} kg CO₂`, y); y += 6;
   line(document, `Overall ESG Score: ${ov.overallEsgScore}/100  (${ov.esgTrendPercent > 0 ? "+" : ""}${ov.esgTrendPercent}% YoY)`, y); y += 6;
   line(document, `Renewable Energy Share: ${ov.renewableEnergyPercent}%  |  Fossil: ${ov.energy.fossilPercent}%`, y); y += 6;
-  line(document, `Net-Zero Target: ${ov.netZero.currentTons.toFixed(1)} → ${ov.netZero.targetTons} tCO₂e by ${ov.netZero.targetYear}`, y); y += 8;
+  line(document, `Net-Zero Target: ${ov.netZero.currentTons.toFixed(1)} → ${ov.netZero.targetTons} kg CO₂ by ${ov.netZero.targetYear}`, y); y += 8;
 
   divider(document, y); y += 8;
 
@@ -178,9 +178,9 @@ export function downloadBusinessEsgPdf(input: BusinessEsgPdfInput) {
   line(document, "GHG Emissions — Scope Summary (most recent period)", y, true, 12); y += 8;
   if (ov.scopeEmissions.length > 0) {
     const latest = ov.scopeEmissions[ov.scopeEmissions.length - 1];
-    line(document, `Scope 1 (direct): ${latest.scope1} tCO₂e`, y); y += 6;
-    line(document, `Scope 2 (purchased energy): ${latest.scope2} tCO₂e`, y); y += 6;
-    line(document, `Scope 3 (supply chain): ${latest.scope3} tCO₂e`, y); y += 6;
+    line(document, `Scope 1 (direct): ${latest.scope1} kg CO₂`, y); y += 6;
+    line(document, `Scope 2 (purchased energy): ${latest.scope2} kg CO₂`, y); y += 6;
+    line(document, `Scope 3 (supply chain): ${latest.scope3} kg CO₂`, y); y += 6;
   }
   y += 4;
 
@@ -209,7 +209,7 @@ export function downloadBusinessEsgPdf(input: BusinessEsgPdfInput) {
     const e = input.entries[i];
     line(
       document,
-      `${i + 1}. ${e.date}  |  ${e.category}  |  ${e.label}  |  ${e.co2SavedKg.toFixed(1)} kg  |  ${e.points} pts`,
+      `${i + 1}. ${e.date}  |  ${e.category}  |  ${e.label}  |  ${e.task}  |  ${e.co2SavedKg.toFixed(1)} kg  |  ${e.points} pts`,
       y
     );
     y += 6;

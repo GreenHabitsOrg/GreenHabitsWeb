@@ -85,7 +85,7 @@ function WorkplaceOverviewCards() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Carbon Footprint"
-          value={`${workplaceOverviewMock.totalCarbonFootprintTons.toFixed(1)} tCO₂e`}
+          value={`${workplaceOverviewMock.totalCarbonFootprintTons.toFixed(1)} kg CO₂`}
           subtitle="Current reporting cycle"
           icon={<CloudOff className="h-6 w-6" />}
           variant="green"
@@ -179,7 +179,7 @@ function WorkplaceOverviewCards() {
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Current emissions</span>
                 <span className="font-medium">
-                  {workplaceOverviewMock.netZero.currentTons.toFixed(1)} tCO₂e
+                  {workplaceOverviewMock.netZero.currentTons.toFixed(1)} kg CO₂
                 </span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-primary/10">
@@ -189,7 +189,7 @@ function WorkplaceOverviewCards() {
                 />
               </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Target: {workplaceOverviewMock.netZero.targetTons} tCO₂e</span>
+                <span>Target: {workplaceOverviewMock.netZero.targetTons} kg CO₂</span>
                 <span>Goal year: {workplaceOverviewMock.netZero.targetYear}</span>
               </div>
             </div>

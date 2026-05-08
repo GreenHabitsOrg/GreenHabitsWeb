@@ -46,7 +46,7 @@ export function Scope3EmissionsChart({
               border: "1px solid hsl(var(--border))",
               backgroundColor: "hsl(var(--background))",
             }}
-            formatter={(value: unknown) => [`${Number(value).toFixed(1)} tCO₂e`, "Scope 3"]}
+            formatter={(value: unknown) => [`${Number(value).toFixed(1)} kg CO₂`, "Scope 3"]}
             labelStyle={{ color: "hsl(var(--muted-foreground))" }}
           />
           <Line

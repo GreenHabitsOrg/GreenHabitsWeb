@@ -100,7 +100,7 @@ export const mockUserProfile: UserProfile = {
 };
 
 export const workplaceOverviewMock = {
-  totalCarbonFootprintTons: 28.4,
+  totalCarbonFootprintTons: 54.1,
   renewableEnergyPercent: 61,
   energy: {
     totalKwh: 92300,
@@ -125,19 +125,21 @@ export const workplaceOverviewMock = {
   overallEsgScore: 78,
   esgTrendPercent: 4.2,
   netZero: {
-    currentTons: 28.4,
+    currentTons: 54.1,
     targetTons: 120,
     targetYear: 2030,
   },
 };
 
 export const scopeEmissionsMock: ScopeEmissionsMonth[] = [
-  { month: "Oct 25", scope1: 31, scope2: 21, scope3: 54 },
-  { month: "Nov 25", scope1: 29, scope2: 22, scope3: 51 },
-  { month: "Dec 25", scope1: 32, scope2: 24, scope3: 56 },
-  { month: "Jan 26", scope1: 28, scope2: 20, scope3: 49 },
-  { month: "Feb 26", scope1: 26, scope2: 19, scope3: 47 },
-  { month: "Mar 26", scope1: 24, scope2: 18, scope3: 45 },
+  { month: "Oct 25", scope1: 31, scope2: 21, scope3: 13.9 },
+  { month: "Nov 25", scope1: 29, scope2: 22, scope3: 9.4 },
+  { month: "Dec 25", scope1: 32, scope2: 24, scope3: 15.6 },
+  { month: "Jan 26", scope1: 28, scope2: 20, scope3: 15.9 },
+  { month: "Feb 26", scope1: 26, scope2: 19, scope3: 11.4 },
+  { month: "Mar 26", scope1: 24, scope2: 18, scope3: 11.4 },
+  { month: "Apr 26", scope1: 22, scope2: 17, scope3: 12.9 },
+  { month: "May 26", scope1: 20, scope2: 16, scope3: 18.1 },
 ];
 
 export const workplaceAlertsMock: WorkplaceAlert[] = [
@@ -203,28 +205,40 @@ export const workplaceReportEntriesMock: WorkplaceReportEntry[] = [
 ];
 
 export const workplaceReportEntriesMockFull: WorkplaceReportEntry[] = [
-  { date: "2026-05-02", category: "energy", task: "Solar panel output verification", employeeName: "Sarah Chen", co2SavedKg: 4.3, points: 52 },
-  { date: "2026-05-02", category: "transport", task: "EV fleet charging audit", employeeName: "Marcus Webb", co2SavedKg: 4.1, points: 38 },
-  { date: "2026-05-05", category: "waste", task: "E-waste collection drive", employeeName: "Priya Nair", co2SavedKg: 2.8, points: 31 },
-  { date: "2026-05-05", category: "water", task: "Rainwater harvesting check", employeeName: "David Okafor", co2SavedKg: 1.2, points: 22 },
-  { date: "2026-05-07", category: "energy", task: "HVAC scheduling optimization", employeeName: "Elena Russo", co2SavedKg: 1.5, points: 44 },
-  { date: "2026-05-07", category: "transport", task: "Cycle-to-work scheme signup", employeeName: "James Liu", co2SavedKg: 2.4, points: 26 },
-  { date: "2026-05-09", category: "waste", task: "Compostable packaging rollout", employeeName: "Sarah Chen", co2SavedKg: 3.6, points: 35 },
-  { date: "2026-05-09", category: "energy", task: "Standby power reduction audit", employeeName: "Marcus Webb", co2SavedKg: 4.9, points: 41 },
-  { date: "2026-05-12", category: "water", task: "Greywater reuse pilot assessment", employeeName: "Priya Nair", co2SavedKg: 1.7, points: 25 },
-  { date: "2026-05-12", category: "transport", task: "Remote-work day coordination", employeeName: "David Okafor", co2SavedKg: 5.2, points: 43 },
-  { date: "2026-05-14", category: "energy", task: "LED sensor lighting installation", employeeName: "Elena Russo", co2SavedKg: 3.4, points: 58 },
-  { date: "2026-05-14", category: "waste", task: "Single-use plastic ban audit", employeeName: "James Liu", co2SavedKg: 2.1, points: 29 },
-  { date: "2026-05-16", category: "transport", task: "Public transit subsidy rollout", employeeName: "Sarah Chen", co2SavedKg: 6.8, points: 49 },
-  { date: "2026-05-16", category: "water", task: "Irrigation timer calibration", employeeName: "Marcus Webb", co2SavedKg: 1.6, points: 19 },
-  { date: "2026-05-19", category: "energy", task: "Peak-load demand response test", employeeName: "Priya Nair", co2SavedKg: 5.3, points: 45 },
-  { date: "2026-05-19", category: "waste", task: "Supplier packaging audit", employeeName: "David Okafor", co2SavedKg: 3.9, points: 37 },
-  { date: "2026-05-21", category: "transport", task: "Carpool matching program launch", employeeName: "Elena Russo", co2SavedKg: 7.1, points: 51 },
-  { date: "2026-05-21", category: "energy", task: "Building envelope thermal check", employeeName: "James Liu", co2SavedKg: 4.7, points: 39 },
-  { date: "2026-05-23", category: "water", task: "Cooling tower efficiency review", employeeName: "Sarah Chen", co2SavedKg: 3.2, points: 33 },
-  { date: "2026-05-23", category: "waste", task: "Cardboard baling and recycling", employeeName: "Marcus Webb", co2SavedKg: 1.8, points: 21 },
-  { date: "2026-05-26", category: "energy", task: "Rooftop solar cleaning session", employeeName: "Priya Nair", co2SavedKg: 2.2, points: 62 },
-  { date: "2026-05-26", category: "transport", task: "Freight route carbon comparison", employeeName: "David Okafor", co2SavedKg: 4.6, points: 42 },
+  // Oct 2025
+  { date: "2025-10-12", category: "energy", task: "Smart thermostat installation", employeeName: "Sarah Chen", co2SavedKg: 5.1, points: 40 },
+  { date: "2025-10-18", category: "waste", task: "Office composting program", employeeName: "Tom Baker", co2SavedKg: 2.3, points: 25 },
+  { date: "2025-10-25", category: "transport", task: "Bike to work week", employeeName: "Aisha Khan", co2SavedKg: 6.5, points: 50 },
+  // Nov 2025
+  { date: "2025-11-05", category: "water", task: "Fix breakroom leaks", employeeName: "Linda Wang", co2SavedKg: 1.2, points: 15 },
+  { date: "2025-11-14", category: "energy", task: "Draft-proofing windows", employeeName: "Carlos Ruiz", co2SavedKg: 4.8, points: 35 },
+  { date: "2025-11-28", category: "waste", task: "Zero-waste lunch month", employeeName: "Priya Nair", co2SavedKg: 3.4, points: 30 },
+  // Dec 2025
+  { date: "2025-12-10", category: "transport", task: "Carpool grouping", employeeName: "David Okafor", co2SavedKg: 5.2, points: 45 },
+  { date: "2025-12-15", category: "energy", task: "Server room cooling optimization", employeeName: "Marcus Webb", co2SavedKg: 8.9, points: 60 },
+  { date: "2025-12-22", category: "water", task: "Low-flow fixtures audit", employeeName: "Elena Russo", co2SavedKg: 1.5, points: 20 },
+  // Jan 2026
+  { date: "2026-01-08", category: "waste", task: "E-waste recycling drive", employeeName: "James Liu", co2SavedKg: 4.1, points: 35 },
+  { date: "2026-01-19", category: "energy", task: "LED retrofit phase 1", employeeName: "Sarah Chen", co2SavedKg: 7.5, points: 55 },
+  { date: "2026-01-26", category: "transport", task: "Public transit passes", employeeName: "Tom Baker", co2SavedKg: 4.3, points: 40 },
+  // Feb 2026
+  { date: "2026-02-04", category: "water", task: "Rainwater harvesting pilot", employeeName: "Aisha Khan", co2SavedKg: 2.1, points: 25 },
+  { date: "2026-02-14", category: "waste", task: "Supplier packaging reduction", employeeName: "Linda Wang", co2SavedKg: 5.5, points: 45 },
+  { date: "2026-02-23", category: "energy", task: "Standby power policy", employeeName: "Carlos Ruiz", co2SavedKg: 3.8, points: 30 },
+  // Mar 2026
+  { date: "2026-03-02", category: "energy", task: "LED retrofit in office wing A", employeeName: "Priya Nair", co2SavedKg: 8.2, points: 48 },
+  { date: "2026-03-09", category: "transport", task: "Carpool week participation", employeeName: "David Okafor", co2SavedKg: 1.8, points: 21 },
+  { date: "2026-03-15", category: "water", task: "Restroom low-flow audit", employeeName: "Marcus Webb", co2SavedKg: 1.4, points: 20 },
+  // Apr 2026
+  { date: "2026-04-05", category: "waste", task: "Plastic-free procurement checklist", employeeName: "Elena Russo", co2SavedKg: 2.6, points: 27 },
+  { date: "2026-04-12", category: "energy", task: "HVAC optimization update", employeeName: "James Liu", co2SavedKg: 3.1, points: 34 },
+  { date: "2026-04-20", category: "transport", task: "EV charging station launch", employeeName: "Sarah Chen", co2SavedKg: 7.2, points: 50 },
+  // May 2026
+  { date: "2026-05-02", category: "energy", task: "Solar panel maintenance", employeeName: "Tom Baker", co2SavedKg: 4.5, points: 38 },
+  { date: "2026-05-08", category: "water", task: "Irrigation timer calibration", employeeName: "Aisha Khan", co2SavedKg: 1.8, points: 22 },
+  { date: "2026-05-14", category: "waste", task: "Cardboard baling optimization", employeeName: "Linda Wang", co2SavedKg: 2.9, points: 28 },
+  { date: "2026-05-19", category: "transport", task: "Cycle-to-work month", employeeName: "Carlos Ruiz", co2SavedKg: 5.6, points: 42 },
+  { date: "2026-05-25", category: "energy", task: "Daylight harvesting sensors", employeeName: "Priya Nair", co2SavedKg: 3.3, points: 31 },
 ];
 
 export const personalGoalsMock: GoalItem[] = [
