@@ -40,7 +40,6 @@ export default function WorkplaceReportsPage() {
   const companyName = MOCK_COMPANY_NAME;
   const [overview] = useState<WorkplaceOverviewData | null>(workplaceMockOverviewFull);
   const [preset, setPreset] = useState<Preset>("this-month");
-  const [hideIdentities, setHideIdentities] = useState(true);
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState(new Date().toISOString().slice(0, 10));
 
@@ -69,7 +68,7 @@ export default function WorkplaceReportsPage() {
           nameToAnon.set(e.employeeName, `Employee ${String(idx).padStart(3, "0")}`);
         }
         return {
-          label: hideIdentities ? nameToAnon.get(e.employeeName)! : e.employeeName,
+          label: nameToAnon.get(e.employeeName)!,
           co2SavedKg: e.co2SavedKg,
           habitsCompleted: 1,
           date: e.date,
@@ -78,7 +77,7 @@ export default function WorkplaceReportsPage() {
           points: e.points,
         };
       });
-  }, [preset, customFrom, customTo, hideIdentities]);
+  }, [preset, customFrom, customTo]);
 
   const summary = useMemo(() => ({
     totalCO2: entries.reduce((s, e) => s + e.co2SavedKg, 0),
@@ -103,7 +102,7 @@ export default function WorkplaceReportsPage() {
     downloadBusinessEsgPdf({
       companyName,
       periodLabel,
-      hideEmployeeIdentities: hideIdentities,
+      hideEmployeeIdentities: true,
       overview,
       entries: entries.map(e => ({ date: e.date, category: e.category, task: e.task, label: e.label, co2SavedKg: e.co2SavedKg, points: e.points })),
     });
@@ -161,11 +160,6 @@ export default function WorkplaceReportsPage() {
               </div>
             </div>
           )}
-
-          <div className="flex items-center gap-2 rounded-lg border border-border/50 p-3">
-            <input type="checkbox" id="hide-ids" checked={hideIdentities} onChange={e => setHideIdentities(e.target.checked)} className="h-4 w-4 rounded border border-border" />
-            <Label htmlFor="hide-ids" className="text-sm cursor-pointer">Hide employee identities in report (default: on)</Label>
-          </div>
 
           <Button variant="outline" className="w-full sm:w-auto">Apply</Button>
         </CardContent>

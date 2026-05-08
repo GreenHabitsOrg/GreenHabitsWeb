@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { ProgressRing } from "@/components/dashboard/progress-ring";
+
 import { Scope3EmissionsChart } from "@/components/dashboard/scope3-emissions-chart";
 import type { WorkplaceOverviewData } from "@/types/types";
 import {
@@ -143,9 +143,9 @@ export default function WorkplaceOverviewPage() {
         />
       </div>
 
-      {/* Scope 3 Chart + Renewable Gauge */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="fun-surface overflow-hidden lg:col-span-2">
+      {/* Scope 3 Chart */}
+      <div className="grid gap-6">
+        <Card className="fun-surface overflow-hidden">
           <CardHeader>
             <CardTitle className="text-lg">Scope 3 Emissions Trend</CardTitle>
           </CardHeader>
@@ -154,24 +154,6 @@ export default function WorkplaceOverviewPage() {
             <div className="mt-3 text-xs text-muted-foreground">
               6-month Scope 3 aggregate: {totalScope.toFixed(1)} tCO₂e
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Renewable Gauge</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-2 pt-2">
-            <ProgressRing
-              value={overview!.renewableEnergyPercent}
-              size={160}
-              color="currentColor"
-              label="Renewable"
-              sublabel={`${overview!.renewableEnergyPercent}%`}
-            />
-            <p className="text-xs text-muted-foreground">
-              Fossil share {overview!.energy.fossilPercent}%
-            </p>
           </CardContent>
         </Card>
       </div>

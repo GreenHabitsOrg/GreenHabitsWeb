@@ -21,14 +21,12 @@ import { toast } from "sonner";
 export default function SettingsPage() {
   const { user, userProfile, role } = useAuth();
   const [displayName, setDisplayName] = useState("");
-  const [workplaceAnonymity, setWorkplaceAnonymity] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     if (userProfile?.displayName) {
       setDisplayName(userProfile.displayName);
     }
-    setWorkplaceAnonymity(Boolean(userProfile?.settings?.workplaceAnonymity));
   }, [userProfile]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -43,7 +41,6 @@ export default function SettingsPage() {
         displayName: displayName.trim(),
         settings: {
           ...userProfile?.settings,
-          workplaceAnonymity,
           notificationsEnabled: userProfile?.settings?.notificationsEnabled ?? false,
           dailyReminder: userProfile?.settings?.dailyReminder ?? false,
           darkMode: userProfile?.settings?.darkMode ?? false,
@@ -165,23 +162,7 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              {role === "employee" && (
-                <div className="space-y-2 sm:col-span-2">
-                  <Label>Workplace Privacy</Label>
-                  <div className="flex items-center gap-2 rounded-xl border border-border/50 p-3">
-                    <input
-                      type="checkbox"
-                      id="workplaceAnonymity"
-                      checked={workplaceAnonymity}
-                      onChange={(e) => setWorkplaceAnonymity(e.target.checked)}
-                      className="h-4 w-4 rounded border border-border"
-                    />
-                    <label htmlFor="workplaceAnonymity" className="text-sm text-muted-foreground">
-                      Keep my identity anonymous in workplace task completion lists and reports
-                    </label>
-                  </div>
-                </div>
-              )}
+
             </div>
           </CardContent>
           <CardFooter className="flex justify-end px-5 py-3">
@@ -189,8 +170,7 @@ export default function SettingsPage() {
               type="submit"
               disabled={
                 isUpdating ||
-                (displayName === userProfile?.displayName &&
-                  workplaceAnonymity === Boolean(userProfile?.settings?.workplaceAnonymity))
+                displayName === userProfile?.displayName
               }
               className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[120px]"
             >
