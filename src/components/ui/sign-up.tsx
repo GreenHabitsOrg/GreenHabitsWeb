@@ -371,7 +371,7 @@ const roleOptions: {
     description: "Join your company's green program",
   },
   {
-    value: "business",
+    value: "admin",
     label: "Business",
     icon: Building2,
     description: "Manage your company's sustainability",
@@ -605,7 +605,7 @@ export function AuthComponent({
         });
       }
 
-      if (role === "business") {
+      if (role === "admin") {
         await businessService.createBusiness(user.uid, {
           companyName: companyName.trim(),
           companyEmail: email,
@@ -641,7 +641,7 @@ export function AuthComponent({
         return;
       }
 
-      if (role === "business" && !companyName.trim()) {
+      if (role === "admin" && !companyName.trim()) {
         setInlineError("Company name is required for business accounts");
         return;
       }
@@ -660,7 +660,7 @@ export function AuthComponent({
           ...(role === "user" ? { username: username.trim() } : {}),
         });
 
-        if (role === "business") {
+        if (role === "admin") {
           await businessService.createBusiness(user.uid, {
             companyName: companyName.trim(),
             companyEmail: user.email || "",
@@ -974,7 +974,7 @@ export function AuthComponent({
                     </BlurFade>
                   )}
 
-                  {role === "business" && (
+                  {role === "admin" && (
                     <div className="w-full">
                       <div className="glass-input-wrap w-full">
                         <div className="glass-input">

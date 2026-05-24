@@ -42,6 +42,16 @@ service cloud.firestore {
       return memberDoc.data.status == 'active';
     }
 
+    // ─── Validation job helpers ───────────────────────────────────
+    function isJobOwner() {
+      return request.auth.uid == resource.data.userId;
+    }
+
+    function isJobsBusinessAdmin() {
+      return resource.data.businessId != null
+        && isOwnerOrAdmin(resource.data.businessId);
+    }
+
     // ─── Users ────────────────────────────────────────────────────
     // SECURITY FIX (P1): Restrict user document reads to owner only.
     // Previously: allow read: if isAuthenticated() — exposed any user's profile
@@ -53,9 +63,10 @@ service cloud.firestore {
 
       // Task completions — own user only.
       // SECURITY FIX (P1): Removed isBusinessAdmin() role shortcut which allowed
-      // ANY user with role=='business' to read ANY user's task completions.
-      // Business admins should read employee data via the reports API route instead,
-      // which enforces membership/ownership checks using Admin Firestore.
+      // ANY user with the admin role (legacy value: 'business') to read ANY user's
+      // task completions. Business admins should read employee data via the reports
+      // API route instead, which enforces membership/ownership checks using Admin
+      // Firestore.
       match /taskCompletions/{completionId} {
         allow read: if isAuthenticated() && request.auth.uid == userId;
         allow write: if isAuthenticated() && request.auth.uid == userId;
@@ -190,14 +201,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ─── Validation Jobs (P0 fix) ─────────────────────────────────
+    // ─── Validation Jobs ──────────────────────────────────────────
     // Mobile app listens to these documents via onSnapshot after submitting
-    // a task. Without this rule, all reads would be denied, breaking the
-    // task validation lifecycle.
+    // a task (owner read). The admin dashboard listens to a businessId-scoped
+    // query for the live activity feed (admin read).
     // Write is always denied — the Python Cloud Function uses Admin SDK.
+    //
+    // Note: isJobsBusinessAdmin() triggers one get() on businesses/{bid} per
+    // evaluated doc (billed read + latency). Fine for an activity feed limited
+    // to ~10 rows; revisit if we ever scan larger sets.
     match /validation_jobs/{jobId} {
       allow read: if isAuthenticated() &&
-        request.auth.uid == resource.data.userId;
+        (isJobOwner() || isJobsBusinessAdmin());
       allow write: if false;
     }
 

@@ -15,6 +15,7 @@ import { ProgressRing } from "@/components/dashboard/progress-ring";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { DashboardMetrics } from "@/types/types";
+import { isAdminRole } from "@/types/types";
 import {
   CloudOff,
   Zap,
@@ -481,7 +482,7 @@ export default function DashboardPage() {
         );
         setMetrics(data);
 
-        if (role !== "business") {
+        if (!isAdminRole(role)) {
           const today = new Date();
           const startDate = new Date();
           startDate.setDate(today.getDate() - 140);
@@ -504,7 +505,7 @@ export default function DashboardPage() {
   }, [user, userProfile, role]);
 
   const currentRole = role || "user";
-  const isBusiness = currentRole === "business";
+  const isBusiness = isAdminRole(currentRole);
   const isEmployee = currentRole === "employee";
   const greeting = userProfile?.displayName
     ? `Welcome back, ${userProfile.displayName}`

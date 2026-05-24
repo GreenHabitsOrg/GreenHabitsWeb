@@ -1,0 +1,14 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "validation_jobs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "businessId",  "order": "ASCENDING" },
+        { "fieldPath": "status",      "order": "ASCENDING" },
+        { "fieldPath": "validatedAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

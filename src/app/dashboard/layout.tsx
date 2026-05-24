@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
+import { isAdminRole } from "@/types/types";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 
 export default function DashboardLayout({
@@ -24,7 +25,7 @@ export default function DashboardLayout({
       const currentRole = role || userProfile?.role || "user";
       const isWorkplaceRoute = pathname.startsWith("/dashboard/workplace");
 
-      if (currentRole === "business") {
+      if (isAdminRole(currentRole)) {
         if (pathname === "/dashboard") {
           router.push("/dashboard/workplace");
           return;
