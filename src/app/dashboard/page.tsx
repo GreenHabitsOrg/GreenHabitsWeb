@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/context/auth-context";
 import { dashboardService } from "@/lib/services/dashboard-service";
 import { userService } from "@/lib/services/user-client-service";
@@ -270,22 +272,29 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchData() {
-      if (!user || !userProfile) {
-        setLoading(false);
-        return;
-      }
+    const uid = user?.uid;
 
-      if (isAdminRole(role)) {
-        setLoading(false);
-        return;
-      }
+    if (!uid) {
+      setLoading(false);
+      return;
+    }
 
+    // Business admins see <BusinessDashboard /> which has its own live
+    // listeners; nothing to subscribe to here.
+    if (isAdminRole(role)) {
+      setLoading(false);
+      return;
+    }
+
+    const userId: string = uid;
+    const businessId = userProfile?.businessId;
+
+    async function recomputeMetrics() {
       try {
         const data = await dashboardService.getOverviewMetrics(
-          user.uid,
+          userId,
           role || "user",
-          userProfile.businessId
+          businessId
         );
         setMetrics(data);
 
@@ -294,7 +303,7 @@ export default function DashboardPage() {
         startDate.setDate(today.getDate() - 140);
 
         const historyStats = await userService.getUserDashboardStats(
-          user.uid,
+          userId,
           startDate.toISOString().split("T")[0],
           today.toISOString().split("T")[0]
         );
@@ -306,8 +315,23 @@ export default function DashboardPage() {
       }
     }
 
-    fetchData();
-  }, [user, userProfile, role]);
+    // Live subscription: any change to the user's task completions (e.g. a
+    // task completed on mobile) re-runs the metric computation so the cards
+    // and activity grid stay in sync without a manual refresh.
+    const completionsRef = collection(db, "users", userId, "taskCompletions");
+    const unsubscribe = onSnapshot(
+      completionsRef,
+      () => {
+        void recomputeMetrics();
+      },
+      (error) => {
+        console.error("Error subscribing to task completions:", error);
+        setLoading(false);
+      }
+    );
+
+    return unsubscribe;
+  }, [user?.uid, userProfile?.businessId, role]);
 
   const currentRole = role || "user";
   const isBusiness = isAdminRole(currentRole);
