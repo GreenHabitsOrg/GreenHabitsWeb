@@ -26,10 +26,6 @@ export default function DashboardLayout({
       const isWorkplaceRoute = pathname.startsWith("/dashboard/workplace");
 
       if (isAdminRole(currentRole)) {
-        if (pathname === "/dashboard") {
-          router.push("/dashboard/workplace");
-          return;
-        }
         if (pathname === "/dashboard/reports" || pathname === "/dashboard/goals") {
           router.push("/dashboard/workplace");
           return;

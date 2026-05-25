@@ -17,6 +17,7 @@ import {
 import { useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/context/auth-context";
+import { isAdminRole } from "@/types/types";
 
 const personalLinks = [
   {
@@ -70,7 +71,7 @@ export function DashboardSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [workplaceExpanded, setWorkplaceExpanded] = useState(true);
 
-  const isBusiness = role === "business";
+  const isBusiness = isAdminRole(role);
   const isEmployee = role === "employee";
 
   const mobileLinks = isBusiness
