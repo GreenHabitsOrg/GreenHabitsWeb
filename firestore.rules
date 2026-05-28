@@ -63,13 +63,32 @@ service cloud.firestore {
     }
 
     // ─── Users ────────────────────────────────────────────────────
-    // SECURITY FIX (P1): Restrict user document reads to owner only.
-    // Previously: allow read: if isAuthenticated() — exposed any user's profile
-    //             to any logged-in user.
+    // Profile reads are open to any authenticated user. This is REQUIRED by the
+    // mobile B2C features (leaderboard, friend search, building friend lists),
+    // which read other users' profile docs. (The earlier owner-only "P1" lock
+    // broke those features; if profile-field exposure becomes a concern, migrate
+    // public fields to a dedicated userProfiles collection rather than re-locking
+    // this one.)
     match /users/{userId} {
-      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated() && request.auth.uid == userId;
+
+      // Owner may perform any update on their own document.
       allow update: if isAuthenticated() && request.auth.uid == userId;
+
+      // Cross-user update: a non-owner may change ONLY social.friendsCount on
+      // another user's doc. Required by the atomic accept/remove transactions
+      // that update both parties inside a single runTransaction. The nested
+      // diff guards prevent any other field from being mutated.
+      allow update: if isAuthenticated()
+        && request.auth.uid != userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['social'])
+        && request.resource.data.social.diff(resource.data.social)
+             .affectedKeys().hasOnly(['friendsCount']);
+
+      // Client-side deletion is not permitted.
+      allow delete: if false;
 
       // Task completions — own user only.
       // SECURITY FIX (P1): Removed isBusinessAdmin() role shortcut which allowed
@@ -87,15 +106,30 @@ service cloud.firestore {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
 
-      // B2C social features
+      // ── B2C social features ───────────────────────────────────────
+      // The owner and the counterparty may both write, because accept/remove
+      // operations set/delete entries on BOTH sides of the relationship.
       match /friends/{friendId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        allow write: if isAuthenticated()
+          && (request.auth.uid == userId || request.auth.uid == friendId);
       }
       match /friendRequestsSent/{recipientId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        allow create, delete: if isAuthenticated()
+          && (request.auth.uid == userId || request.auth.uid == recipientId);
       }
       match /friendRequestsReceived/{senderId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId && isB2CUser();
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        allow create, delete: if isAuthenticated()
+          && (request.auth.uid == userId || request.auth.uid == senderId);
+      }
+
+      // ── Device tokens (push notifications) ────────────────────────
+      // Owner only: upserts FCM tokens via setDoc({ merge: true }), which may
+      // resolve as create or update, so full write access is required.
+      match /deviceTokens/{token} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
     }
 

@@ -1,4 +1,8 @@
 /**
+ * @jest-environment node
+ */
+
+/**
  * Firestore rules tests for the `validation_jobs/{jobId}` collection.
  *
  * Prerequisite: the Firestore emulator must be running on port 8080.
@@ -77,17 +81,17 @@ beforeAll(async () => {
     await setDoc(doc(db, 'users', ADMIN_UID), {
       uid: ADMIN_UID,
       role: 'admin',
-      businessId: BIZ_ID,
+      companyId: BIZ_ID,
     });
     await setDoc(doc(db, 'users', OTHER_ADMIN_UID), {
       uid: OTHER_ADMIN_UID,
       role: 'admin',
-      businessId: OTHER_BIZ_ID,
+      companyId: OTHER_BIZ_ID,
     });
     await setDoc(doc(db, 'users', EMPLOYEE_UID), {
       uid: EMPLOYEE_UID,
       role: 'employee',
-      businessId: BIZ_ID,
+      companyId: BIZ_ID,
     });
 
     await setDoc(doc(db, 'businesses', BIZ_ID), {
@@ -101,27 +105,27 @@ beforeAll(async () => {
 
     await setDoc(doc(db, 'validation_jobs', JOB_FOR_BIZ), {
       userId: EMPLOYEE_UID,
-      businessId: BIZ_ID,
+      companyId: BIZ_ID,
       status: 'validated',
       co2SavedKg: 1.2,
       pointsEarned: 10,
     });
     await setDoc(doc(db, 'validation_jobs', JOB_FOR_OTHER_BIZ), {
       userId: 'other-employee',
-      businessId: OTHER_BIZ_ID,
+      companyId: OTHER_BIZ_ID,
       status: 'validated',
       co2SavedKg: 0.5,
       pointsEarned: 5,
     });
     await setDoc(doc(db, 'validation_jobs', JOB_NO_BIZ), {
       userId: 'b2c-user',
-      businessId: null,
+      companyId: null,
       status: 'validated',
       co2SavedKg: 0.1,
       pointsEarned: 1,
     });
   });
-});
+}, 30000);
 
 afterAll(async () => {
   if (testEnv) {
