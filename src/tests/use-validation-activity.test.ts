@@ -48,16 +48,16 @@ describe('useValidationActivity', () => {
     lastOnError = null;
   });
 
-  it('returns empty list when businessId is missing', () => {
+  it('returns empty list when companyId is missing', () => {
     const { result } = renderHook(() => useValidationActivity(null));
     expect(result.current).toEqual({ jobs: [], loading: false, error: null });
   });
 
   it('maps snapshot docs into ValidationJob entries with converted timestamps', async () => {
-    const validatedAt = new Date('2026-05-20T10:00:00Z');
+    const finalizedAt = new Date('2026-05-20T10:00:00Z');
     const createdAt = new Date('2026-05-19T08:00:00Z');
 
-    const { result } = renderHook(() => useValidationActivity('biz-1', 5));
+    const { result } = renderHook(() => useValidationActivity('greenhabits', 5));
     expect(result.current.loading).toBe(true);
 
     act(() => {
@@ -67,13 +67,13 @@ describe('useValidationActivity', () => {
             id: 'job-1',
             data: () => ({
               userId: 'u1',
-              businessId: 'biz-1',
+              companyId: 'greenhabits',
               status: 'validated',
-              category: 'transport',
-              taskTitle: 'Biked to work',
+              type: 'walking',
+              taskDescription: 'Biked to work',
               co2SavedKg: 2.5,
               pointsEarned: 10,
-              validatedAt: new FakeTimestamp(validatedAt),
+              finalizedAt: new FakeTimestamp(finalizedAt),
               createdAt: new FakeTimestamp(createdAt),
               userDisplayName: 'Alex',
             }),
@@ -86,11 +86,41 @@ describe('useValidationActivity', () => {
     expect(result.current.jobs).toHaveLength(1);
     const job = result.current.jobs[0];
     expect(job.id).toBe('job-1');
+    expect(job.companyId).toBe('greenhabits');
     expect(job.userDisplayName).toBe('Alex');
-    expect(job.category).toBe('transport');
+    expect(job.category).toBe('walking');
+    expect(job.taskTitle).toBe('Biked to work');
     expect(job.co2SavedKg).toBe(2.5);
-    expect(job.validatedAt).toEqual(validatedAt);
+    expect(job.finalizedAt).toEqual(finalizedAt);
     expect(job.createdAt).toEqual(createdAt);
+  });
+
+  it('defaults pointsEarned to 0 when the job omits it (visual jobs today)', async () => {
+    const finalizedAt = new Date('2026-05-21T10:00:00Z');
+    const { result } = renderHook(() => useValidationActivity('greenhabits'));
+
+    act(() => {
+      lastOnNext?.({
+        docs: [
+          {
+            id: 'job-2',
+            data: () => ({
+              userId: 'u2',
+              companyId: 'greenhabits',
+              status: 'validated',
+              type: 'visual',
+              taskDescription: 'Recycled packaging',
+              co2SavedKg: 1.1,
+              finalizedAt: new FakeTimestamp(finalizedAt),
+              createdAt: new FakeTimestamp(finalizedAt),
+            }),
+          },
+        ],
+      });
+    });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.jobs[0].pointsEarned).toBe(0);
   });
 
   it('surfaces snapshot errors', async () => {

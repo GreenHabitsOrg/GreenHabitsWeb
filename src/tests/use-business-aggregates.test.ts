@@ -43,7 +43,7 @@ describe('useBusinessAggregates', () => {
     lastOnError = null;
   });
 
-  it('returns idle state when businessId is missing', () => {
+  it('returns idle state when companyId is missing', () => {
     const { result } = renderHook(() => useBusinessAggregates(null));
     expect(result.current).toEqual({ stats: null, loading: false, error: null });
   });

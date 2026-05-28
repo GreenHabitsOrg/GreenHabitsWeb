@@ -19,42 +19,46 @@ interface InternalState {
 
 const INITIAL: InternalState = { stats: null, error: null, subscribedTo: null };
 
+// Subscribes to the company's denormalized aggregate totals
+// (companies/{companyId}.aggregateStats), incremented by the Python Cloud
+// Function on each validated job. companyId is the canonical org key shared
+// with the validation pipeline.
 export function useBusinessAggregates(
-  businessId: string | null | undefined
+  companyId: string | null | undefined
 ): UseBusinessAggregatesResult {
   const [state, setState] = useState<InternalState>(INITIAL);
 
   useEffect(() => {
-    if (!businessId) return;
+    if (!companyId) return;
 
     const unsubscribe = onSnapshot(
-      doc(db, "businesses", businessId),
+      doc(db, "companies", companyId),
       (snapshot) => {
         const data = snapshot.exists() ? snapshot.data() : null;
         const aggregate = (data?.aggregateStats ?? null) as
           | BusinessAggregateStats
           | null;
-        setState({ stats: aggregate, error: null, subscribedTo: businessId });
+        setState({ stats: aggregate, error: null, subscribedTo: companyId });
       },
       (err) => {
         setState((prev) => ({
           stats: prev.stats,
           error: err as Error,
-          subscribedTo: businessId,
+          subscribedTo: companyId,
         }));
       }
     );
 
     return unsubscribe;
-  }, [businessId]);
+  }, [companyId]);
 
-  if (!businessId) {
+  if (!companyId) {
     return { stats: null, loading: false, error: null };
   }
 
   return {
     stats: state.stats,
     error: state.error,
-    loading: state.subscribedTo !== businessId,
+    loading: state.subscribedTo !== companyId,
   };
 }

@@ -20,7 +20,7 @@ service cloud.firestore {
     }
 
     function isB2CUser() {
-      return currentUserRole() == 'user' || !(\"role\" in currentUserDoc().data);
+      return currentUserRole() == 'user' || !('role' in currentUserDoc().data);
     }
 
     // ─── Business helpers ─────────────────────────────────────────
@@ -42,14 +42,24 @@ service cloud.firestore {
       return memberDoc.data.status == 'active';
     }
 
+    // ─── Company helpers (admin dashboard) ────────────────────────
+    // companyId is the canonical org key used across the validation pipeline.
+    // An admin of a company is a user whose own doc has an admin-style role
+    // (the 'admin'/'business' bridge values) AND companyId == the target.
+    function isCompanyAdmin(companyId) {
+      let userData = currentUserDoc().data;
+      return (userData.role == 'admin' || userData.role == 'business')
+        && userData.companyId == companyId;
+    }
+
     // ─── Validation job helpers ───────────────────────────────────
     function isJobOwner() {
       return request.auth.uid == resource.data.userId;
     }
 
-    function isJobsBusinessAdmin() {
-      return resource.data.businessId != null
-        && isOwnerOrAdmin(resource.data.businessId);
+    function isJobsCompanyAdmin() {
+      return resource.data.companyId != null
+        && isCompanyAdmin(resource.data.companyId);
     }
 
     // ─── Users ────────────────────────────────────────────────────
@@ -179,6 +189,27 @@ service cloud.firestore {
       }
     }
 
+    // ─── Companies (admin dashboard live aggregates) ──────────────
+    // The admin dashboard reads companies/{companyId}.aggregateStats, which the
+    // Python Cloud Function increments (via Admin SDK) on each validated job.
+    // companyId is the canonical org key shared with the validation pipeline;
+    // the legacy businesses/{bid} model is being retired.
+    //
+    // Reads are gated to the company's admin (admin/business role + matching
+    // users/{uid}.companyId). All writes are denied — only the Admin SDK writes
+    // here, which bypasses rules.
+    match /companies/{companyId} {
+      allow read: if isAuthenticated() && isCompanyAdmin(companyId);
+      allow write: if false;
+
+      // Subcollections (e.g. per-user impact rollups written by the CF) are
+      // readable only by the company admin; never writable from the client.
+      match /{document=**} {
+        allow read: if isAuthenticated() && isCompanyAdmin(companyId);
+        allow write: if false;
+      }
+    }
+
     // ─── Tasks (read-only catalog) ────────────────────────────────
     match /tasks/{taskId} {
       allow read: if isAuthenticated();
@@ -203,16 +234,16 @@ service cloud.firestore {
 
     // ─── Validation Jobs ──────────────────────────────────────────
     // Mobile app listens to these documents via onSnapshot after submitting
-    // a task (owner read). The admin dashboard listens to a businessId-scoped
+    // a task (owner read). The admin dashboard listens to a companyId-scoped
     // query for the live activity feed (admin read).
     // Write is always denied — the Python Cloud Function uses Admin SDK.
     //
-    // Note: isJobsBusinessAdmin() triggers one get() on businesses/{bid} per
+    // Note: isJobsCompanyAdmin() triggers one get() on users/{uid} per
     // evaluated doc (billed read + latency). Fine for an activity feed limited
     // to ~10 rows; revisit if we ever scan larger sets.
     match /validation_jobs/{jobId} {
       allow read: if isAuthenticated() &&
-        (isJobOwner() || isJobsBusinessAdmin());
+        (isJobOwner() || isJobsCompanyAdmin());
       allow write: if false;
     }
 

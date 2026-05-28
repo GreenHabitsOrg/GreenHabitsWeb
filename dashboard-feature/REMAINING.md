@@ -7,9 +7,14 @@ For background and the original architecture, see
 [`company-dashboard-plan.md`](./company-dashboard-plan.md). For the deferred
 data-integrity item, see [`TODOS.md`](./TODOS.md).
 
-> Terminology note: the plan doc says `companies/{cid}`; the implemented code
-> uses `businesses/{bid}` with a `members` subcollection. Treat the two as
-> synonymous when reading the plan.
+> Terminology note: the plan docs describe a `businesses/{bid}` model, but as of
+> 2026-05-26 the dashboard was **consolidated onto `companies/{companyId}`** —
+> the canonical org key the validation pipeline already uses (`companyId` is on
+> every `validation_jobs` doc; `businessId` was `null` everywhere and is being
+> retired). When reading the plan, mentally substitute:
+> `businesses/{bid}` → `companies/{companyId}`, `businessId` → `companyId`,
+> `validatedAt` → `finalizedAt`. The reasoning is recorded in the project memory
+> (`dashboard-canonical-collection`).
 
 ---
 
@@ -19,45 +24,101 @@ data-integrity item, see [`TODOS.md`](./TODOS.md).
   (`validation_jobs` rules, composite index on `businessId + status + validatedAt`,
   shared `ValidationJob` types).
 - Live admin dashboard at `/dashboard`:
-  - `useBusinessAggregates` — `onSnapshot` on `businesses/{bid}.aggregateStats`.
-  - `useValidationActivity` — last 10 validated jobs, live.
+  - `useBusinessAggregates` — `onSnapshot` on `companies/{companyId}.aggregateStats`.
+  - `useValidationActivity` — last 10 validated jobs, live
+    (`where companyId == … && status == 'validated' orderBy finalizedAt desc`).
   - `BusinessDashboard` component with 4 KPI StatCards + animated activity feed,
-    plus skeleton / empty / error / no-businessId states.
+    plus skeleton / empty / error / no-companyId states.
 - Role-check bugs fixed in `sidebar.tsx` and `dashboard-service.ts`
   (both now go through `isAdminRole`).
 - `/dashboard` no longer redirects admins to `/dashboard/workplace`
   (`/dashboard` is live data; `/dashboard/workplace` keeps the ESG detail view).
+- **Consolidated the dashboard onto the `companies/` model (2026-05-26):**
+  - `useBusinessAggregates` / `useValidationActivity` repointed from
+    `businesses/{bid}`+`businessId` to `companies/{companyId}`+`companyId`,
+    ordering the feed by `finalizedAt`. Job fields mapped to the real schema
+    (`type` → category badge, `taskDescription` → label, `pointsEarned`
+    defaults to 0 for jobs that omit it).
+  - `UserProfile.companyId` + `ValidationJob` (`companyId`/`finalizedAt`) added
+    to `src/types/types.ts`.
+  - `firestore.rules`: new `isCompanyAdmin(companyId)` helper (admin/business
+    role + matching `users/{uid}.companyId`), a `companies/{companyId}` admin-read
+    block, and the `validation_jobs` read gate switched from `businessId` to
+    `companyId`.
 - Hook unit tests (`use-business-aggregates`, `use-validation-activity`) —
-  8 tests, all green.
+  9 tests, all green (added a null-`pointsEarned` case).
 
 ---
 
 ## 🟡 Remaining — required to ship
 
-### 1. Ingestion pipeline (Cloud Function) — **blocker**
+### 1. Ingestion pipeline — **blocker — lives in the OTHER repo (`firestore.py`)**
 
-The dashboard currently reads `businesses/{bid}.aggregateStats` and
-`validation_jobs` but nothing in this repo writes to them on validation.
+> ⚠️ This is the only remaining ship-blocker and it is **NOT in this repo.** It
+> must be done in the mobile/Cloud-Functions codebase, in `firestore.py` — the
+> Python file that already creates and finalizes `validation_jobs` docs via the
+> Admin SDK. The dashboard read side (this repo) is complete and will display
+> live data the moment this write lands.
 
-- [ ] `aggregateOnValidation` Cloud Function triggered on
-  `validation_jobs/{jobId}` status transition `!== 'validated'` → `'validated'`.
-  Idempotent on jobId.
-- [ ] Batched write that:
-  - increments `businesses/{bid}.aggregateStats`
-    (`totalCO2Saved`, `totalPointsEarned`, `totalHabitsCompleted`,
-    `activeEmployees`, `co2PerEmployee`, `monthlyCostSavings`,
-    `totalCostSavings`),
-  - sets `validatedAt` on the job (already required by the dashboard query),
-  - optionally maintains a per-period rollup if/when we add monthly aggregates.
-- [ ] One-shot backfill callable
-  (`backfillBusinessAggregates(businessId)`) that recomputes
-  `aggregateStats` from existing validated jobs. Required to seed the
-  metrics for businesses created before the trigger existed.
-- [ ] Cross-check `validation_jobs` writes carry `businessId` (and
-  `userDisplayName` if we want the feed to avoid a per-row join).
+**What's there today (`firestore.py`):**
+- The finalize step (`finalize_visual_verdict` and the motion equivalent)
+  flips `validation_jobs/{jobId}.status` → `'validated'` and writes
+  `co2SavedKg` + `finalizedAt`.
+- `firestore.py:111` already increments a per-user impact rollup under
+  `companies/{companyId}/users/{…}` (snake_case: `co2_saved_kg_total`, `points`).
+- `firestore.py:208` threads `companyId` through the validation flow.
 
-> Without this, `aggregateStats` stays frozen at whatever was last written
-> manually — the KPIs will look "live" but never change.
+**What to add (the increment the dashboard needs):** in that same finalize step,
+right after the status flip and using the `companyId` already in hand, add a
+**null-safe increment of the parent `companies/{companyId}.aggregateStats`**:
+
+```python
+from google.cloud import firestore
+# inside the finalize step, after status -> "validated"
+company_id = job.get("companyId")
+if company_id:
+    db.collection("companies").document(company_id).set({
+        "aggregateStats": {
+            "totalCO2Saved":        firestore.Increment(job.get("co2SavedKg", 0) or 0),
+            "totalHabitsCompleted": firestore.Increment(1),
+            "totalPointsEarned":    firestore.Increment(job.get("pointsEarned", 0) or 0),
+        },
+        "updatedAt": firestore.SERVER_TIMESTAMP,
+    }, merge=True)
+```
+
+- [ ] Add the increment above to the finalize step in `firestore.py`. Use
+  **camelCase** keys (`totalCO2Saved`, `totalHabitsCompleted`,
+  `totalPointsEarned`) so they match what the dashboard reads — do NOT reuse the
+  snake_case naming of the `companies/{cid}/users` rollups.
+- [ ] Guard with `.get(..., 0) or 0` so jobs missing `pointsEarned` (visual jobs
+  today) increment by 0 instead of erroring.
+- [ ] Keep it idempotent: only run the increment on the `!= 'validated'` →
+  `'validated'` transition (the existing finalize guard already covers this — do
+  not re-increment on later updates to an already-validated job).
+- [ ] Fix the visual-job creation path so visual jobs also carry `pointsEarned`
+  and `finalizedAt` (today only motion jobs have the full set; visual jobs are
+  excluded from the feed's `orderBy finalizedAt` until this lands).
+- [ ] One-shot backfill (script or callable) that recomputes
+  `companies/{companyId}.aggregateStats` from existing validated jobs, to seed
+  history. Until then, seed `aggregateStats` by hand (see item below).
+
+> Without this, `companies/{companyId}.aggregateStats` stays frozen at whatever
+> was seeded manually — the KPIs render but never move on stage.
+
+### 1b. Manual seed (Firebase console) — required for the demo
+
+- [ ] On `companies/greenhabits`, add an `aggregateStats` map with the 7
+  camelCase keys (copy the plausible numbers from `businesses/biz_verdant_2026`:
+  `totalCO2Saved`, `totalPointsEarned`, `totalHabitsCompleted`,
+  `activeEmployees`, `co2PerEmployee`, `monthlyCostSavings`, `totalCostSavings`)
+  so the cards render non-zero before any live increment.
+- [ ] On the demo admin's `users/{uid}` doc, set `role: "business"` (or `admin`)
+  and add `companyId: "greenhabits"` — this is how the dashboard knows which
+  company to read and how `firestore.rules` gates access.
+- [ ] `activeEmployees` is left static for the demo (the CF only increments
+  CO₂ / habits / points live — computing distinct active employees needs the
+  `companies/{cid}/users` rollup fixed first; see TODOS).
 
 ### 2. `joinedAt` filter in aggregation — deferred, but **required before first paying pilot**
 
@@ -88,9 +149,11 @@ string `"Employee"` when it's missing, which looks broken for real data.
 
 Per the original plan's verification step. Not yet executed.
 
-- [ ] Seed a `businesses/{bid}` doc + 3 `validation_jobs` in the emulator,
-  log in as a user with `role: 'admin'` and matching `businessId`, hit
-  `/dashboard`, confirm StatCards populate and the feed shows the jobs.
+- [ ] Seed a `companies/{companyId}` doc (with `aggregateStats`) + 3
+  `validation_jobs` (carrying `companyId`, `status: 'validated'`, `finalizedAt`)
+  in the emulator, log in as a user with `role: 'business'` and matching
+  `companyId`, hit `/dashboard`, confirm StatCards populate and the feed shows
+  the jobs.
 - [ ] Manually edit a job in the emulator → confirm the dashboard reflects
   the change within ~2 seconds with no refresh.
 
@@ -155,8 +218,22 @@ The feature ships when:
       with no refresh. **Blocked on item #1.**
 - [x] A non-admin user cannot reach the admin dashboard.
       *(Sidebar + Firestore rules enforce this; double-check after item #4.)*
-- [ ] A B2C (non-business) user's completions never appear in any business
+- [ ] A B2C (non-business) user's completions never appear in any company
       aggregate. **Blocked on item #1 — the function must early-return when
-      `businessId` is null.**
+      `companyId` is null.**
 - [ ] Historical `validation_jobs` are backfilled into `aggregateStats`.
       **Blocked on item #1 (the backfill callable).**
+
+
+## snipet to add to firestore.py
+ # inside finalize_visual_verdict (and the motion finalize), AFTER status -> "validated"
+  company_id = job.get("companyId")
+  if company_id:
+      db.collection("companies").document(company_id).set({
+          "aggregateStats": {
+              "totalCO2Saved":        firestore.Increment(job.get("co2SavedKg", 0) or 0),
+              "totalHabitsCompleted": firestore.Increment(1),
+              "totalPointsEarned":    firestore.Increment(job.get("pointsEarned", 0) or 0),
+          },
+          "updatedAt": firestore.SERVER_TIMESTAMP,
+      }, merge=True)

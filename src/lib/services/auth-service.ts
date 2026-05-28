@@ -11,6 +11,7 @@ import {
 } from "firebase/auth";
 import { userService } from "./user-client-service";
 import type { UserRole } from "@/types/types";
+import { FirebaseError } from "firebase/app";
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -84,11 +85,25 @@ export async function loginWithEmail(
 /**
  * Login with Google OAuth
  */
-export async function loginWithGoogle(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
-  await syncUserProfile(result.user);
-  return result.user;
-}
+ export async function loginWithGoogle(): Promise<User> {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      await syncUserProfile(result.user);
+      return result.user;
+    } catch (error) {
+      if (error instanceof FirebaseError) {
+        console.error("Google sign-in error", {
+          errorCode: error.code,
+          errorMessage: error.message,
+          email: error.customData?.email,
+          credential: GoogleAuthProvider.credentialFromError(error),
+        });
+      } else {
+        console.error("Google sign-in error", error);
+      }
+      throw error;
+    }
+  }
 
 /**
  * Sign out

@@ -44,19 +44,19 @@ function StatGridSkeleton() {
 
 export function BusinessDashboard() {
   const { userProfile } = useAuth();
-  const businessId = userProfile?.businessId ?? null;
-  const aggregates = useBusinessAggregates(businessId);
-  const activity = useValidationActivity(businessId, 10);
+  const companyId = userProfile?.companyId ?? null;
+  const aggregates = useBusinessAggregates(companyId);
+  const activity = useValidationActivity(companyId, 10);
 
-  if (!businessId) {
+  if (!companyId) {
     return (
       <Card className="fun-surface overflow-hidden border-primary/30">
         <CardHeader>
-          <CardTitle className="text-lg">Set up your business profile</CardTitle>
+          <CardTitle className="text-lg">Set up your company profile</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Link your account to a business to start seeing live aggregate
+            Link your account to a company to start seeing live aggregate
             metrics and validated employee activity.
           </p>
         </CardContent>
@@ -169,7 +169,7 @@ export function BusinessDashboard() {
                       <span className="font-medium text-primary">
                         {job.co2SavedKg.toFixed(1)} kg CO₂
                       </span>
-                      <span>{formatRelative(job.validatedAt)}</span>
+                      <span>{formatRelative(job.finalizedAt)}</span>
                     </div>
                   </motion.li>
                 ))}

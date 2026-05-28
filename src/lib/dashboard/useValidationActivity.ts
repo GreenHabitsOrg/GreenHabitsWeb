@@ -39,19 +39,19 @@ const toDate = (value: unknown): Date | null => {
 };
 
 export function useValidationActivity(
-  businessId: string | null | undefined,
+  companyId: string | null | undefined,
   max: number = 10
 ): UseValidationActivityResult {
   const [state, setState] = useState<InternalState>(INITIAL);
 
   useEffect(() => {
-    if (!businessId) return;
+    if (!companyId) return;
 
     const q = query(
       collection(db, "validation_jobs"),
-      where("businessId", "==", businessId),
+      where("companyId", "==", companyId),
       where("status", "==", "validated"),
-      orderBy("validatedAt", "desc"),
+      orderBy("finalizedAt", "desc"),
       limit(max)
     );
 
@@ -63,38 +63,44 @@ export function useValidationActivity(
           return {
             id: d.id,
             userId: (data.userId as string) ?? "",
-            businessId: (data.businessId as string | null) ?? null,
+            companyId: (data.companyId as string | null) ?? null,
             status: (data.status as ValidationJobStatus) ?? "validated",
-            category: (data.category as string) ?? "",
-            taskTitle: data.taskTitle as string | undefined,
+            // Real jobs carry `type` ('visual' | 'walking'); fall back to a
+            // legacy `category` if present.
+            category: (data.type as string) ?? (data.category as string) ?? "",
+            // Real jobs carry `taskDescription`; fall back to legacy `taskTitle`.
+            taskTitle: (data.taskDescription ?? data.taskTitle) as
+              | string
+              | undefined,
             co2SavedKg: (data.co2SavedKg as number) ?? 0,
+            // Only motion jobs carry pointsEarned today — default to 0.
             pointsEarned: (data.pointsEarned as number) ?? 0,
-            validatedAt: toDate(data.validatedAt),
+            finalizedAt: toDate(data.finalizedAt),
             createdAt: toDate(data.createdAt) ?? new Date(0),
             userDisplayName: data.userDisplayName as string | undefined,
           };
         });
-        setState({ jobs: next, error: null, subscribedTo: businessId });
+        setState({ jobs: next, error: null, subscribedTo: companyId });
       },
       (err) => {
         setState((prev) => ({
           jobs: prev.jobs,
           error: err as Error,
-          subscribedTo: businessId,
+          subscribedTo: companyId,
         }));
       }
     );
 
     return unsubscribe;
-  }, [businessId, max]);
+  }, [companyId, max]);
 
-  if (!businessId) {
+  if (!companyId) {
     return { jobs: [], loading: false, error: null };
   }
 
   return {
     jobs: state.jobs,
     error: state.error,
-    loading: state.subscribedTo !== businessId,
+    loading: state.subscribedTo !== companyId,
   };
 }

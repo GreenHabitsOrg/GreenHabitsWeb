@@ -65,25 +65,32 @@ const workplaceLinks = [
   },
 ];
 
+// Settings is the one entry that always stays in the sidebar. The Dashboard
+// link is intentionally NOT here for simple users / admins — it lives in the
+// top navbar. Reports/Goals are hidden until their content is designed.
+const settingsLink = personalLinks[3];
+
 export function DashboardSidebar() {
-  const { role } = useAuth();
+  const { role, userProfile } = useAuth();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [workplaceExpanded, setWorkplaceExpanded] = useState(true);
 
   const isBusiness = isAdminRole(role);
   const isEmployee = role === "employee";
+  // The workplace ESG pages only make sense for a user linked to a business.
+  const hasWorkplace = Boolean(userProfile?.businessId);
 
   const mobileLinks = isBusiness
-    ? workplaceLinks
+    ? hasWorkplace
+      ? workplaceLinks
+      : [settingsLink]
     : isEmployee
-      ? [
-          personalLinks[0],
-          personalLinks[1],
-          workplaceLinks[0],
-          workplaceLinks[3],
-        ]
-      : personalLinks;
+      ? hasWorkplace
+        ? [personalLinks[0], personalLinks[1], workplaceLinks[0], workplaceLinks[3]]
+        : personalLinks
+      : // Simple user: Dashboard is in the navbar; only Settings here.
+        [settingsLink];
 
   const isLinkActive = (href: string) => {
     const exactOnlyRoutes = ["/dashboard", "/dashboard/workplace"];
@@ -144,7 +151,8 @@ export function DashboardSidebar() {
         </div>
 
         <nav className="flex-1 space-y-1 px-2 py-4">
-          {!isBusiness && (
+          {/* Employees keep their full personal section. */}
+          {isEmployee && (
             <>
               {!collapsed && (
                 <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -155,7 +163,12 @@ export function DashboardSidebar() {
             </>
           )}
 
-          {(isEmployee || isBusiness) && (
+          {/* Simple users (B2C): only Settings. Dashboard lives in the top
+              navbar; Reports/Goals are not designed yet. */}
+          {!isBusiness && !isEmployee && renderLink(settingsLink, collapsed)}
+
+          {/* Workplace ESG section — employees or admins WITH a linked business. */}
+          {(isEmployee || isBusiness) && hasWorkplace && (
             <div className="pt-2">
               {!collapsed ? (
                 <Button
@@ -180,6 +193,10 @@ export function DashboardSidebar() {
                 workplaceLinks.map((link) => renderLink(link, collapsed))}
             </div>
           )}
+
+          {/* Admins have no personal section; without a linked business, the
+              ESG pages are hidden and only Settings remains. */}
+          {isBusiness && !hasWorkplace && renderLink(settingsLink, collapsed)}
         </nav>
       </aside>
 

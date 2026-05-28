@@ -263,19 +263,13 @@ interface GlassButtonProps
 
 const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
   ({ className, children, size, contentClassName, buttonClassName, onClick, ...props }, ref) => {
-    const handleWrapperClick = (e: React.MouseEvent<HTMLDivElement>) => {
-      const button = e.currentTarget.querySelector("button");
-      if (button && e.target !== button) button.click();
-    };
-
     return (
       <div
-        className={cn("glass-button-wrap cursor-pointer rounded-full relative", className)}
-        onClick={handleWrapperClick}
+        className={cn("glass-button-wrap rounded-full relative pointer-events-none", className)}
       >
         <button
           className={cn(
-            "glass-button relative z-10",
+            "glass-button relative z-10 pointer-events-auto",
             glassButtonVariants({ size }),
             buttonClassName
           )}
@@ -484,6 +478,7 @@ export function AuthComponent({
   const [inlineError, setInlineError] = useState("");
 
   const confettiRef = useRef<ConfettiRef>(null);
+  const submittingRef = useRef(false);
 
   const isEmailValid = /\S+@\S+\.\S+/.test(email);
   const isPasswordValid = password.length >= 6;
@@ -626,6 +621,7 @@ export function AuthComponent({
   };
 
   const handleGoogleAuth = async () => {
+    if (submittingRef.current) return;
     if (modalStatus !== "closed") return;
 
     setInlineError("");
@@ -647,6 +643,7 @@ export function AuthComponent({
       }
     }
 
+    submittingRef.current = true;
     setModalStatus("loading");
 
     try {
@@ -680,6 +677,8 @@ export function AuthComponent({
             ? "Google sign-up failed."
             : "Google sign-in failed.";
       openError(errorMessage);
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -856,6 +855,7 @@ export function AuthComponent({
                         type="button"
                         size="sm"
                         onClick={handleGoogleAuth}
+                        disabled={modalStatus === "loading"}
                         contentClassName="flex items-center justify-center gap-2"
                       >
                         <GoogleIcon />
@@ -1098,6 +1098,7 @@ export function AuthComponent({
                         type="button"
                         size="sm"
                         onClick={handleGoogleAuth}
+                        disabled={modalStatus === "loading"}
                         contentClassName="flex items-center justify-center gap-2"
                       >
                         <GoogleIcon />

@@ -117,6 +117,7 @@ export interface UserProfile {
   bio: string | null;
   role: UserRole;
   businessId?: string; // set for employees linked to a business
+  companyId?: string;  // canonical org key (companies/{companyId}); scopes the admin dashboard
   stats: UserStats;
   achievements: Achievement[];
   rewardsRedeemed: RedeemedReward[];
@@ -221,20 +222,20 @@ export interface TaskCompletion {
 // ═══════════════════════════════════════
 // Validation Job (top-level `validation_jobs/{jobId}` collection)
 // Written by the Cloud Function via Admin SDK only.
-// Read by the mobile app (owner) and the admin dashboard (by businessId).
+// Read by the mobile app (owner) and the admin dashboard (scoped by companyId).
 // ═══════════════════════════════════════
 export type ValidationJobStatus = 'queued' | 'validating' | 'validated' | 'rejected';
 
 export interface ValidationJob {
   id: string;                       // document ID
   userId: string;                   // employee who submitted the task
-  businessId: string | null;        // null for B2C users; required for admin-feed visibility
+  companyId: string | null;         // canonical join key; null for B2C jobs (excluded from the admin feed)
   status: ValidationJobStatus;
-  category: string;                 // e.g. 'transport', 'energy', 'waste', 'water'
-  taskTitle?: string;               // friendly label for the activity feed
+  category: string;                 // validation type ('visual' | 'walking' | ...) — used as the feed badge
+  taskTitle?: string;               // friendly label for the feed (sourced from the job's taskDescription)
   co2SavedKg: number;
-  pointsEarned: number;
-  validatedAt: Date | null;         // null until status === 'validated'
+  pointsEarned: number;             // only present on motion jobs today; defaults to 0 until visual jobs carry it
+  finalizedAt: Date | null;         // set when status becomes 'validated'/'rejected'; the feed orders by this
   createdAt: Date;
   userDisplayName?: string;         // optional; otherwise join from users/{userId}
 }
