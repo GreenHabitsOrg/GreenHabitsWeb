@@ -54,7 +54,7 @@ export const businessService = {
     const userRef = doc(db, "users", ownerId);
     await updateDoc(userRef, {
       businessId: businessRef.id,
-      role: "business",
+      role: "admin",
       updatedAt: serverTimestamp(),
     });
 

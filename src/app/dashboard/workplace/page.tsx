@@ -12,6 +12,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgressRing } from "@/components/dashboard/progress-ring";
 import { Scope3EmissionsChart } from "@/components/dashboard/scope3-emissions-chart";
 import type { WorkplaceOverviewData } from "@/types/types";
+import { isAdminRole } from "@/types/types";
 import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import {
   CloudOff,
@@ -70,7 +71,7 @@ export default function WorkplaceOverviewPage() {
   useEffect(() => {
     async function load() {
       if (!userProfile?.businessId) {
-        if (role === "business") {
+        if (isAdminRole(role)) {
           setOverview(EMPTY_BUSINESS_OVERVIEW);
         }
         setLoading(false);
@@ -99,7 +100,7 @@ export default function WorkplaceOverviewPage() {
         setOverview(data);
       } catch (err) {
         console.error("Failed to load workplace overview:", err);
-        if (role === "business") {
+        if (isAdminRole(role)) {
           setOverview(EMPTY_BUSINESS_OVERVIEW);
         }
       } finally {

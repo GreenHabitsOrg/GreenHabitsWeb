@@ -115,6 +115,15 @@ export const userService = {
       ...new Set(snapshot.docs.map((docSnap) => docSnap.data().taskId as string)),
     ];
 
+    const parseCO2 = (value: unknown): number => {
+      if (typeof value === "number") return value;
+      if (typeof value === "string") {
+        const match = value.match(/[\d.]+/);
+        return match ? parseFloat(match[0]) : 0;
+      }
+      return 0;
+    };
+
     const tasksData: Record<string, { co2: number; points: number; title: string; category: string }> = {};
     await Promise.all(
       taskIds.map(async (taskId) => {
@@ -122,8 +131,8 @@ export const userService = {
         if (taskSnap.exists()) {
           const data = taskSnap.data();
           tasksData[taskId] = {
-            co2: data.co2 || 0,
-            points: data.points || 0,
+            co2: parseCO2(data.co2),
+            points: typeof data.points === "number" ? data.points : 0,
             title: data.title || "Unknown",
             category: data.category || "general",
           };

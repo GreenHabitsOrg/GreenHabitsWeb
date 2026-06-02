@@ -12,6 +12,7 @@ import type {
   EmployeeCO2Entry,
   MonthlyTrend,
 } from "@/types/types";
+import { isAdminRole } from "@/types/types";
 
 // Cost per kg CO2 saved (industry average carbon credit price)
 const COST_PER_KG_CO2 = 0.05;
@@ -30,7 +31,7 @@ export const dashboardService = {
     const prevStart = getPrevMonthStart();
     const prevEnd = getPrevMonthEnd();
 
-    if (role === "business" && businessId) {
+    if (isAdminRole(role) && businessId) {
       // Business-level metrics
       const currentStats = await businessService.getBusinessDashboardStats(
         businessId,
@@ -155,7 +156,7 @@ export const dashboardService = {
       let co2 = 0;
       let habits = 0;
 
-      if (role === "business" && businessId) {
+      if (isAdminRole(role) && businessId) {
         const stats = await businessService.getBusinessDashboardStats(
           businessId,
           startDate,
