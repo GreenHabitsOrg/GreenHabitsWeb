@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { contactFormSchema } from "@/lib/validators/contact";
+import { sendContactEmail } from "@/lib/services/email-service";
 
 const rateLimitMap = new Map<string, { count: number; firstRequestTime: number }>();
 
@@ -92,11 +93,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await sendContactEmail({
+      name: result.data.name,
+      email: result.data.email,
+      subject: result.data.subject,
+      message: result.data.message,
+    });
+
     return NextResponse.json(
       { message: "Thank you for your message! We'll get back to you soon." },
       { status: 200 }
     );
-  } catch {
+  } catch (err) {
+    console.error("[contact] email send failed:", err);
     return NextResponse.json(
       { message: "An unexpected error occurred. Please try again later." },
       { status: 500 }

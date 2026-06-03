@@ -44,11 +44,11 @@ export default function Page() {
                   <Link href="/faq">Browse FAQs</Link>
                 </Button>
                 <a
-                  href="mailto:support@greenhabits.app"
+                  href="mailto:support@greenhabits.me"
                   className="inline-flex items-center gap-2 rounded-3xl bg-secondary/70 px-4 py-2 text-sm font-medium text-foreground shadow-sm ring-1 ring-border/50 transition hover:bg-secondary/80 hover:ring-primary/20"
                 >
                   <Mail className="size-4 text-primary" />
-                  support@greenhabits.app
+                  support@greenhabits.me
                 </a>
               </div>
             </div>
