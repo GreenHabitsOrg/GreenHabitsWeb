@@ -3,40 +3,24 @@
 import { useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 const screenshots = [
-  {
-    src: "/screenshots/home.jpg",
-    alt: "GreenHabits mobile app home screen",
-  },
-  {
-    src: "/screenshots/tasks.jpeg",
-    alt: "GreenHabits mobile app daily tasks screen",
-  },
-  {
-    src: "/screenshots/profile.jpg",
-    alt: "GreenHabits mobile app profile screen",
-  },
-  {
-    src: "/screenshots/map.jpeg",
-    alt: "GreenHabits mobile app map screen",
-  },
-  {
-    src: "/screenshots/stats.jpeg",
-    alt: "GreenHabits mobile app stats screen",
-  },
+  { src: "/screenshots/home1.jpg", alt: "GreenHabits home screen" },
+  { src: "/screenshots/home2.jpg", alt: "GreenHabits home screen 2" },
+  { src: "/screenshots/tasks.jpg", alt: "GreenHabits daily tasks" },
+  { src: "/screenshots/profile.jpg", alt: "GreenHabits profile" },
+  { src: "/screenshots/stats.jpg", alt: "GreenHabits statistics" },
+  { src: "/screenshots/friends.jpg", alt: "GreenHabits friends" },
 ];
 
-const topRowOffsets = [
-  "rotate-[-2deg] sm:translate-y-3",
-  "rotate-[1deg] sm:-translate-y-1",
-  "rotate-[-1.5deg] sm:translate-y-5",
-];
-
-const bottomRowOffsets = [
-  "rotate-[-1deg] sm:translate-y-2",
-  "rotate-[1.5deg] sm:translate-y-4",
+// Unique offset per phone — intentionally irregular, not a simple even/odd pattern
+const phoneOffsets = [
+  "sm:-rotate-3 sm:translate-y-0",    // home1: leans left, sits at top
+  "sm:rotate-2 sm:translate-y-16",    // home2: leans right, dropped mid
+  "sm:-rotate-1 sm:translate-y-6",    // tasks: barely tilted, slight drop
+  "sm:rotate-3 sm:translate-y-24",    // profile: most chaotic, lowest
+  "sm:-rotate-2 sm:translate-y-1",    // stats: leans left, near top
+  "sm:rotate-1 sm:translate-y-12",    // friends: subtle tilt, mid-drop
 ];
 
 export function ScreenshotGallery() {
@@ -44,55 +28,48 @@ export function ScreenshotGallery() {
 
   return (
     <>
-      <div className="mx-auto mt-8 grid max-w-5xl gap-6 sm:grid-cols-3">
-        {screenshots.slice(0, 3).map((screenshot, index) => {
-
-          return (
-            <button
-              key={screenshot.src}
-              type="button"
-              onClick={() => setActiveScreenshot(index)}
-              className={`relative overflow-hidden rounded-4xl border-2 border-border/70 bg-card shadow-sm transition-transform duration-300 hover:scale-[1.02] ${topRowOffsets[index]}`}
-              aria-label={`Open ${screenshot.alt}`}
-            >
-              <Image
-                src={screenshot.src}
-                alt={screenshot.alt}
-                width={768}
-                height={1664}
-                className="h-[240px] w-full object-cover object-top sm:h-[320px]"
-              />
-            </button>
-          );
-        })}
+      {/* Phone grid — fills full width, no scroll */}
+      <div className="grid grid-cols-3 gap-2 pb-8 pt-4 sm:grid-cols-6 sm:gap-3 sm:pb-40 sm:pt-4">
+        {screenshots.map((screenshot, index) => (
+          <button
+            key={screenshot.src}
+            type="button"
+            onClick={() => setActiveScreenshot(index)}
+            aria-label={`Open ${screenshot.alt}`}
+            className={`group cursor-pointer ${phoneOffsets[index]}`}
+          >
+            {/* Inner wrapper handles the hover lift — keeps base translate-y intact */}
+            <div className="transition-all duration-500 ease-out group-hover:-translate-y-3 group-hover:scale-[1.04]">
+              <div
+                className="
+                  relative w-full overflow-hidden
+                  aspect-[9/19.5]
+                  rounded-[2rem]
+                  border-[3px] border-zinc-800/90
+                  bg-zinc-900
+                  shadow-[0_8px_32px_-4px_rgba(0,0,0,0.45)]
+                  transition-shadow duration-500
+                  group-hover:shadow-[0_20px_56px_-4px_rgba(37,89,56,0.3),0_8px_24px_-4px_rgba(0,0,0,0.5)]
+                "
+              >
+                {/* Notch */}
+                <div className="absolute left-1/2 top-[7px] z-10 h-[7px] w-[32px] -translate-x-1/2 rounded-full bg-zinc-900" />
+                <Image
+                  src={screenshot.src}
+                  alt={screenshot.alt}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 640px) 33vw, 17vw"
+                />
+              </div>
+            </div>
+          </button>
+        ))}
       </div>
 
-      <div className="mx-auto mt-6 grid max-w-3xl gap-6 sm:grid-cols-2">
-        {screenshots.slice(3).map((screenshot, index) => {
-          const screenshotIndex = index + 3;
-
-          return (
-            <button
-              key={screenshot.src}
-              type="button"
-              onClick={() => setActiveScreenshot(screenshotIndex)}
-              className={`relative overflow-hidden rounded-4xl border-2 border-border/70 bg-card shadow-sm transition-transform duration-300 hover:scale-[1.02] ${bottomRowOffsets[index]}`}
-              aria-label={`Open ${screenshot.alt}`}
-            >
-              <Image
-                src={screenshot.src}
-                alt={screenshot.alt}
-                width={768}
-                height={1664}
-                className="h-[260px] w-full object-cover object-top sm:h-[380px]"
-              />
-            </button>
-          );
-        })}
-      </div>
-
+      {/* Lightbox */}
       {activeScreenshot !== null && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
           <button
             type="button"
             className="absolute inset-0 cursor-default"
@@ -101,27 +78,35 @@ export function ScreenshotGallery() {
           />
 
           <div className="relative z-10">
-            <div className="w-fit overflow-hidden rounded-4xl border border-border bg-background shadow-xl">
+            <div
+              className="
+                relative overflow-hidden
+                w-[260px] sm:w-[300px] md:w-[340px]
+                aspect-[9/19.5]
+                rounded-[3rem]
+                border-[4px] border-zinc-700/90
+                bg-zinc-900
+                shadow-[0_32px_80px_-8px_rgba(0,0,0,0.8)]
+              "
+            >
+              <div className="absolute left-1/2 top-[12px] z-10 h-[9px] w-[42px] -translate-x-1/2 rounded-full bg-zinc-900" />
               <Image
                 src={screenshots[activeScreenshot].src}
                 alt={screenshots[activeScreenshot].alt}
-                width={768}
-                height={1664}
-                className="block h-auto max-h-[85vh] w-auto max-w-[90vw] object-contain"
+                fill
+                className="object-cover object-top"
                 priority
               />
             </div>
 
-            <Button
+            <button
               type="button"
-              size="icon"
-              variant="secondary"
-              className="absolute -right-14 top-4 rounded-full"
               onClick={() => setActiveScreenshot(null)}
               aria-label="Close"
+              className="absolute -right-12 top-0 flex size-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
             >
               <X className="size-4" />
-            </Button>
+            </button>
           </div>
         </div>
       )}

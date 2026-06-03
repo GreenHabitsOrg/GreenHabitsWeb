@@ -127,10 +127,10 @@ export default function Home() {
               Explore the mobile app experience through the latest showcase
               screens.
             </p>
+          </div>
 
-            <div className="mt-10">
-              <ScreenshotGallery />
-            </div>
+          <div className="mx-auto mt-10 max-w-[1400px] px-4 sm:px-8">
+            <ScreenshotGallery />
           </div>
         </BackgroundGradientAnimation>
       </section>
