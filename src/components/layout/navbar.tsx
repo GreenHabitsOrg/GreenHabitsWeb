@@ -289,7 +289,7 @@ export function Navbar() {
                     <Link
                       href="/login"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${mobileLinkClass}`}
+                      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${getMobileLinkClass("/login")}`}
                     >
                       <LogIn className="h-4 w-4" />
                       Login
