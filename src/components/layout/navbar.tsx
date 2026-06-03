@@ -112,6 +112,11 @@ export function Navbar() {
 
   const isHomeForestMode = isHome && homeHeroVisible;
 
+  const isLinkActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   // Full-width header background:
   // - Home while hero is visible: forest green
   // - Otherwise: transparent so the page background shows through
@@ -121,13 +126,23 @@ export function Navbar() {
   const barClass =
     "border border-white/12 bg-[var(--hero-forest)] backdrop-blur-xl shadow-[0_18px_36px_rgba(0,0,0,0.14)]";
 
-  const linkClass = "text-white/90 hover:bg-white/10 hover:text-white";
+  const getLinkClass = (href: string) => {
+    const active = isLinkActive(href);
+    return active
+      ? "bg-white/20 text-white shadow-sm"
+      : "text-white/90 hover:bg-white/10 hover:text-white";
+  };
+
+  const getMobileLinkClass = (href: string) => {
+    const active = isLinkActive(href);
+    return active
+      ? "bg-white/20 text-white"
+      : "text-white/85 hover:bg-white/10 hover:text-white";
+  };
 
   const profileLinkClass = "bg-white/10 text-white hover:bg-white/16";
 
   const logoutButtonClass = "text-white/80 hover:bg-white/10 hover:text-white";
-
-  const mobileLinkClass = "text-white/85 hover:bg-white/10 hover:text-white";
 
   const mobileWrapClass =
     "border-t border-white/12 bg-[var(--hero-forest)] backdrop-blur-xl md:hidden";
@@ -154,7 +169,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-2xl px-4 py-2 text-sm font-medium transition hover:-translate-y-0.5 ${linkClass}`}
+                className={`rounded-2xl px-4 py-2 text-sm font-medium transition hover:-translate-y-0.5 ${getLinkClass(link.href)}`}
               >
                 {link.label}
               </Link>
@@ -240,7 +255,7 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${mobileLinkClass}`}
+                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${getMobileLinkClass(link.href)}`}
                 >
                   {link.label}
                 </Link>
