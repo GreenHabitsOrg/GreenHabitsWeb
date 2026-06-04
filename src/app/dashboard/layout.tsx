@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { isAdminRole } from "@/types/types";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
+import { Footer } from "@/components/layout/footer";
 
 export default function DashboardLayout({
   children,
@@ -62,9 +63,12 @@ export default function DashboardLayout({
   return (
     <div className="flex min-h-[calc(100vh-4rem)] bg-transparent text-foreground">
       <DashboardSidebar />
-      <main className="flex-1 overflow-auto bg-transparent pb-20 lg:pb-0">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="flex flex-1 flex-col overflow-auto bg-transparent pb-20 lg:pb-0">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           {children}
+        </div>
+        <div className="mt-auto">
+          <Footer />
         </div>
       </main>
     </div>
