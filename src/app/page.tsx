@@ -40,7 +40,10 @@ const features = [
 export default function Home() {
   return (
     <div className="min-h-screen bg-transparent text-foreground">
-      <section className="hero-forest relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24">
+      <section
+        id="home-hero"
+        className="hero-forest relative overflow-hidden px-6 pb-20 pt-16 sm:pt-24"
+      >
         {/* Cute hoverable shapes (CSS only). They sit behind the hero text. */}
         <div className="hero-shape hero-shape-1" aria-hidden="true" />
         <div className="hero-shape hero-shape-2" aria-hidden="true" />
@@ -124,10 +127,10 @@ export default function Home() {
               Explore the mobile app experience through the latest showcase
               screens.
             </p>
+          </div>
 
-            <div className="mt-10">
-              <ScreenshotGallery />
-            </div>
+          <div className="mx-auto mt-10 max-w-[1400px] px-4 sm:px-8">
+            <ScreenshotGallery />
           </div>
         </BackgroundGradientAnimation>
       </section>

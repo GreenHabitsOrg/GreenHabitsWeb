@@ -69,8 +69,8 @@ describe('Dashboard Service', () => {
       expect(metrics.monthlySavings).toBe(2.5);
     });
 
-    it('returns aggregated business metrics for role business', async () => {
-      const metrics = await dashboardService.getOverviewMetrics('user1', 'business', 'biz123');
+    it('returns aggregated business metrics for role admin', async () => {
+      const metrics = await dashboardService.getOverviewMetrics('user1', 'admin', 'biz123');
       
       expect(metrics.totalCO2Saved).toBe(100);
       // activeEmployees = employeeBreakdown.length = 2

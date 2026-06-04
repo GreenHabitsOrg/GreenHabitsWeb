@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { motion } from "framer-motion";
 import { contactFormSchema, type ContactFormData } from "@/lib/validators/contact";
 import {
   Form,
@@ -15,13 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
 
 export function ContactForm() {
@@ -32,7 +26,7 @@ export function ContactForm() {
     defaultValues: {
       name: "",
       email: "",
-      subject: undefined,
+      subject: "support",
       message: "",
     },
   });
@@ -67,15 +61,29 @@ export function ContactForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <input type="hidden" {...form.register("subject")} />
+
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel className="sr-only">Name</FormLabel>
               <FormControl>
-                <Input placeholder="Your name" {...field} />
+                <div className="relative">
+                  <Input
+                    {...field}
+                    placeholder=" "
+                    className={
+                      "peer h-12 rounded-3xl bg-background/40 px-4 pb-2 pt-6 backdrop-blur-md " +
+                      "ring-1 ring-border/60 focus-visible:border-primary/40 focus-visible:ring-[4px] focus-visible:ring-primary/15"
+                    }
+                  />
+                  <span className="pointer-events-none absolute left-4 top-3 text-xs font-medium text-muted-foreground transition-all duration-200 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-sm peer-focus:top-3 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-primary">
+                    Name
+                  </span>
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -87,34 +95,23 @@ export function ContactForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel className="sr-only">Email</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="you@example.com" {...field} />
+                <div className="relative">
+                  <Input
+                    {...field}
+                    type="email"
+                    placeholder=" "
+                    className={
+                      "peer h-12 rounded-3xl bg-background/40 px-4 pb-2 pt-6 backdrop-blur-md " +
+                      "ring-1 ring-border/60 focus-visible:border-primary/40 focus-visible:ring-[4px] focus-visible:ring-primary/15"
+                    }
+                  />
+                  <span className="pointer-events-none absolute left-4 top-3 text-xs font-medium text-muted-foreground transition-all duration-200 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-sm peer-focus:top-3 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-primary">
+                    Email
+                  </span>
+                </div>
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="subject"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Subject</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a subject" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="support">Support</SelectItem>
-                  <SelectItem value="partnership">Partnership</SelectItem>
-                  <SelectItem value="press">Press</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
               <FormMessage />
             </FormItem>
           )}
@@ -125,22 +122,43 @@ export function ContactForm() {
           name="message"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Message</FormLabel>
+              <FormLabel className="sr-only">Message</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder="Tell us what's on your mind..."
-                  className="min-h-[120px] resize-y"
-                  {...field}
-                />
+                <div className="relative">
+                  <Textarea
+                    {...field}
+                    placeholder=" "
+                    className={
+                      "peer min-h-[140px] resize-y rounded-3xl bg-background/40 px-4 pb-3 pt-7 backdrop-blur-md " +
+                      "ring-1 ring-border/60 focus-visible:border-primary/40 focus-visible:ring-[4px] focus-visible:ring-primary/15"
+                    }
+                  />
+                  <span className="pointer-events-none absolute left-4 top-3 text-xs font-medium text-muted-foreground transition-all duration-200 peer-placeholder-shown:top-6 peer-placeholder-shown:text-sm peer-focus:top-3 peer-focus:text-xs peer-focus:text-primary">
+                    Message
+                  </span>
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Sending..." : "Send Message"}
-        </Button>
+        <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
+          <Button
+            type="submit"
+            className={
+              "w-full rounded-3xl bg-gradient-to-r from-primary to-primary/80 " +
+              "text-primary-foreground shadow-sm transition hover:from-primary/95 hover:to-primary/70"
+            }
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Sending..." : "Send Message"}
+          </Button>
+        </motion.div>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          We’ll reply as soon as we can. Please don’t include sensitive info.
+        </p>
       </form>
     </Form>
   );

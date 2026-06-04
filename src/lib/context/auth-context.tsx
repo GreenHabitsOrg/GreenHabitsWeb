@@ -8,8 +8,9 @@ import {
   ReactNode,
 } from "react";
 import type { User } from "firebase/auth";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { onAuthChange } from "../services/auth-service";
-import { userService } from "../services/user-client-service";
 import type { UserProfile, UserRole } from "@/types/types";
 
 interface AuthContextType {
@@ -35,28 +36,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<UserRole | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthChange(async (firebaseUser) => {
+    let unsubscribeProfile: (() => void) | null = null;
+
+    const unsubscribeAuth = onAuthChange((firebaseUser) => {
       setUser(firebaseUser);
 
+      // Tear down any previous profile listener before (re)subscribing,
+      // so a logout or account switch doesn't leak a stale subscription.
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+        unsubscribeProfile = null;
+      }
+
       if (firebaseUser) {
-        try {
-          const profile = await userService.getUserProfile(firebaseUser.uid);
-          setUserProfile(profile);
-          setRole(profile?.role || "user");
-        } catch (error) {
-          console.error("Error fetching user profile:", error);
-          setUserProfile(null);
-          setRole(null);
-        }
+        // Live subscription: streak, points and other stats now update on
+        // screen whenever the doc changes (e.g. a task completed on mobile),
+        // instead of being frozen at login time.
+        unsubscribeProfile = onSnapshot(
+          doc(db, "users", firebaseUser.uid),
+          (snap) => {
+            if (snap.exists()) {
+              const profile = { uid: snap.id, ...snap.data() } as UserProfile;
+              setUserProfile(profile);
+              setRole(profile.role || "user");
+            } else {
+              setUserProfile(null);
+              setRole(null);
+            }
+            setLoading(false);
+          },
+          (error) => {
+            console.error("Error subscribing to user profile:", error);
+            setUserProfile(null);
+            setRole(null);
+            setLoading(false);
+          }
+        );
       } else {
         setUserProfile(null);
         setRole(null);
+        setLoading(false);
       }
-
-      setLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      unsubscribeAuth();
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+      }
+    };
   }, []);
 
   return (

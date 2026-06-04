@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
+import { isAdminRole } from "@/types/types";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 
 export default function DashboardLayout({
@@ -22,21 +23,23 @@ export default function DashboardLayout({
 
     if (!loading && user) {
       const currentRole = role || userProfile?.role || "user";
+      const hasWorkplace = Boolean(userProfile?.businessId);
       const isWorkplaceRoute = pathname.startsWith("/dashboard/workplace");
 
-      if (currentRole === "business") {
-        if (pathname === "/dashboard") {
-          router.push("/dashboard/workplace");
-          return;
-        }
+      // The workplace ESG pages require a linked business. Without one, no role
+      // may view them — bounce to the live dashboard. (Settings lives at
+      // /dashboard/settings, outside this prefix, so it stays reachable.)
+      if (isWorkplaceRoute && !hasWorkplace) {
+        router.push("/dashboard");
+        return;
+      }
+
+      // Admins with a linked business use the workplace area for Reports/Goals.
+      if (isAdminRole(currentRole) && hasWorkplace) {
         if (pathname === "/dashboard/reports" || pathname === "/dashboard/goals") {
           router.push("/dashboard/workplace");
           return;
         }
-      }
-
-      if (currentRole === "user" && isWorkplaceRoute) {
-        router.push("/dashboard");
       }
     }
   }, [user, userProfile, role, loading, pathname, router]);

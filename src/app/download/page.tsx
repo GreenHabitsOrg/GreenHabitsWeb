@@ -14,6 +14,9 @@ import {
 } from "@/components/ui/card";
 
 export default function DownloadPage() {
+  const downloadLink =
+    "https://drive.google.com/drive/folders/1j-4Um1iVZtmzlxfaTOYCHZsAg2TXAAEf?usp=sharing";
+
   return (
     <div className="page-shell">
       {/* Hero blended into the global background (no separate hero panel). */}
@@ -101,12 +104,15 @@ export default function DownloadPage() {
               </p>
             </CardContent>
             <CardFooter className="relative justify-center">
-              <Button
-                disabled
-                size="lg"
-                className="rounded-3xl bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                (Coming Soon)
+              <Button asChild size="lg" className="rounded-3xl">
+                <Link
+                  href={downloadLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open Android download folder"
+                >
+                  Download
+                </Link>
               </Button>
             </CardFooter>
           </Card>
@@ -145,14 +151,26 @@ export default function DownloadPage() {
               <div className="mx-auto mt-10 grid max-w-md gap-8 sm:grid-cols-2">
                 <div className="flex flex-col items-center gap-4">
                   <div className="flex size-40 items-center justify-center rounded-3xl border border-border/70 bg-card/70 backdrop-blur-md">
-                    <p className="text-sm text-muted-foreground">iOS QR Code</p>
+                    <p className="text-sm text-muted-foreground">iOS QR (Coming Soon)</p>
                   </div>
                   <p className="text-sm font-medium">App Store</p>
                 </div>
                 <div className="flex flex-col items-center gap-4">
-                  <div className="flex size-40 items-center justify-center rounded-3xl border border-border/70 bg-card/70 backdrop-blur-md">
-                    <p className="text-sm text-muted-foreground">Android QR Code</p>
-                  </div>
+                  <Link
+                    href={downloadLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open Android download folder"
+                    className="flex size-40 items-center justify-center rounded-3xl border border-border/70 bg-card/70 backdrop-blur-md shadow-sm transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  >
+                    <Image
+                      src="/qr-code.png"
+                      alt="Download QR code"
+                      width={160}
+                      height={160}
+                      className="h-auto w-28 sm:w-32"
+                    />
+                  </Link>
                   <p className="text-sm font-medium">Google Play</p>
                 </div>
               </div>
@@ -234,7 +252,7 @@ export default function DownloadPage() {
         <div className="section-wrap">
           <Button
             asChild
-            className="rounded-3xl border border-[#255938]/70 bg-[#255938] text-primary-foreground hover:bg-[#255938]/90"
+            className="rounded-3xl border border-white/12 bg-[var(--hero-forest)] text-primary-foreground hover:brightness-95"
           >
             <Link href="/">Back to Home</Link>
           </Button>

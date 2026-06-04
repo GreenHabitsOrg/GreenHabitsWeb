@@ -2,225 +2,30 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/context/auth-context";
 import { dashboardService } from "@/lib/services/dashboard-service";
 import { userService } from "@/lib/services/user-client-service";
-import {
-  workplaceAlertsMock,
-  workplaceOverviewMock,
-  scopeEmissionsMock,
-} from "@/lib/services/dashboard-mock-data";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgressRing } from "@/components/dashboard/progress-ring";
+import { BusinessDashboard } from "@/components/dashboard/business-dashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { DashboardMetrics } from "@/types/types";
+import { isAdminRole } from "@/types/types";
 import {
   CloudOff,
-  Zap,
   Leaf,
   TrendingUp,
   Award,
   Flame,
   Building2,
   ArrowUpRight,
-  AlertTriangle,
   Info,
 } from "lucide-react";
 
-function ScopeEmissionsChart() {
-  const maxTotal = Math.max(
-    ...scopeEmissionsMock.map((item) => item.scope3),
-    1
-  );
-
-  return (
-    <Card className="fun-surface overflow-hidden lg:col-span-2">
-      <CardHeader>
-        <CardTitle className="text-lg">Scope 3 Emissions (MoM)</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-          {scopeEmissionsMock.map((item) => {
-            const total = item.scope3;
-            const height = Math.max((item.scope3 / maxTotal) * 180, 40);
-
-            return (
-              <div key={item.month} className="flex flex-col items-center gap-2">
-                <div
-                  className="flex w-10 flex-col justify-end overflow-hidden rounded-lg border border-border/40 bg-muted/20"
-                  style={{ height: `${height}px` }}
-                >
-                  <div
-                    className="w-full bg-chart-5"
-                    style={{ height: "100%" }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">{item.month}</p>
-                <p className="text-xs font-semibold">{total.toFixed(0)} t</p>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-chart-5" /> Scope 3
-          </span>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function WorkplaceOverviewCards() {
-  const netZeroProgress = useMemo(() => {
-    const reductionNeeded =
-      workplaceOverviewMock.netZero.currentTons - workplaceOverviewMock.netZero.targetTons;
-    const baseline = workplaceOverviewMock.netZero.currentTons;
-    return Math.max(0, Math.min(((baseline - reductionNeeded) / baseline) * 100, 100));
-  }, []);
-
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Carbon Footprint"
-          value={`${workplaceOverviewMock.totalCarbonFootprintTons.toFixed(1)} tCO₂e`}
-          subtitle="Current reporting cycle"
-          icon={<CloudOff className="h-6 w-6" />}
-          variant="green"
-        />
-        <StatCard
-          title="Overall ESG Score"
-          value={`${workplaceOverviewMock.overallEsgScore}/100`}
-          subtitle={`+${workplaceOverviewMock.esgTrendPercent}% vs previous year`}
-          icon={<TrendingUp className="h-6 w-6" />}
-          variant="blue"
-        />
-        <StatCard
-          title="Renewable Energy"
-          value={`${workplaceOverviewMock.renewableEnergyPercent}%`}
-          subtitle="Renewable share"
-          icon={<Zap className="h-6 w-6" />}
-          variant="amber"
-        />
-        <StatCard
-          title="Net-Zero Target"
-          value={`${workplaceOverviewMock.netZero.targetYear}`}
-          subtitle="Target milestone year"
-          icon={<Leaf className="h-6 w-6" />}
-          variant="teal"
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <ScopeEmissionsChart />
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Renewable Energy</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-4">
-            <ProgressRing
-              value={workplaceOverviewMock.renewableEnergyPercent}
-              size={130}
-              color="currentColor"
-              label="Share"
-              sublabel={`${workplaceOverviewMock.energy.renewablePercent}% renewable`}
-            />
-            <p className="text-center text-xs text-muted-foreground">
-              Fossil fuel usage: {workplaceOverviewMock.energy.fossilPercent}%
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Energy Consumption</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Total energy: {workplaceOverviewMock.energy.totalKwh.toLocaleString()} kWh</p>
-            <p>Efficiency initiatives: {workplaceOverviewMock.energy.efficiencyInitiatives}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Waste Management</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Total waste: {workplaceOverviewMock.waste.totalWasteTons} tons</p>
-            <p>Recycling rate: {workplaceOverviewMock.waste.recyclingRatePercent}%</p>
-            <p>Hazardous waste: {workplaceOverviewMock.waste.hazardousWasteTons} tons</p>
-          </CardContent>
-        </Card>
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Water & Biodiversity</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Water consumed: {workplaceOverviewMock.water.consumedM3.toLocaleString()} m³</p>
-            <p>Water recycled: {workplaceOverviewMock.water.recycledM3.toLocaleString()} m³</p>
-            <p>Ecosystem impact: {workplaceOverviewMock.biodiversity.ecosystemImpact}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="fun-surface overflow-hidden lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg">Net-Zero Progress Tracker</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Current emissions</span>
-                <span className="font-medium">
-                  {workplaceOverviewMock.netZero.currentTons.toFixed(1)} tCO₂e
-                </span>
-              </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-primary/10">
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{ width: `${netZeroProgress}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Target: {workplaceOverviewMock.netZero.targetTons} tCO₂e</span>
-                <span>Goal year: {workplaceOverviewMock.netZero.targetYear}</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="fun-surface overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Key Alerts</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {workplaceAlertsMock.map((alert) => (
-              <div
-                key={alert.id}
-                className="rounded-xl border border-border/60 bg-muted/10 p-3"
-              >
-                <div className="mb-1 flex items-center gap-2 text-sm font-medium">
-                  <AlertTriangle className="h-4 w-4 text-chart-5" />
-                  <span className="capitalize">{alert.severity}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">{alert.message}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </>
-  );
-}
-
-function TaskContributionGrid({ 
+function TaskContributionGrid({
   totalTasks,
   activityHistory,
 }: { 
@@ -371,7 +176,7 @@ function PersonalDashboard({
         <StatCard
           title="CO₂ Saved"
           value={`${metrics?.totalCO2Saved?.toFixed(1) || "0"} kg`}
-          subtitle="Your personal impact"
+          subtitle="This month"
           icon={<CloudOff className="h-6 w-6" />}
           trend={metrics?.co2Trend}
           variant="green"
@@ -384,8 +189,8 @@ function PersonalDashboard({
           variant="blue"
         />
         <StatCard
-          title="Total Points"
-          value={userProfile?.stats?.totalPoints || 0}
+          title="Eco Points"
+          value={userProfile?.stats?.availablePoints || 0}
           subtitle={`Level ${userProfile?.stats?.level || 1}`}
           icon={<Award className="h-6 w-6" />}
           variant="rose"
@@ -467,32 +272,42 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchData() {
-      if (!user || !userProfile) {
-        setLoading(false);
-        return;
-      }
+    const uid = user?.uid;
 
+    if (!uid) {
+      setLoading(false);
+      return;
+    }
+
+    // Business admins see <BusinessDashboard /> which has its own live
+    // listeners; nothing to subscribe to here.
+    if (isAdminRole(role)) {
+      setLoading(false);
+      return;
+    }
+
+    const userId: string = uid;
+    const businessId = userProfile?.businessId;
+
+    async function recomputeMetrics() {
       try {
         const data = await dashboardService.getOverviewMetrics(
-          user.uid,
+          userId,
           role || "user",
-          userProfile.businessId
+          businessId
         );
         setMetrics(data);
 
-        if (role !== "business") {
-          const today = new Date();
-          const startDate = new Date();
-          startDate.setDate(today.getDate() - 140);
-          
-          const historyStats = await userService.getUserDashboardStats(
-            user.uid,
-            startDate.toISOString().split("T")[0],
-            today.toISOString().split("T")[0]
-          );
-          setActivityHistory(historyStats.completions || []);
-        }
+        const today = new Date();
+        const startDate = new Date();
+        startDate.setDate(today.getDate() - 140);
+
+        const historyStats = await userService.getUserDashboardStats(
+          userId,
+          startDate.toISOString().split("T")[0],
+          today.toISOString().split("T")[0]
+        );
+        setActivityHistory(historyStats.completions || []);
       } catch (error) {
         console.error("Error fetching dashboard metrics:", error);
       } finally {
@@ -500,11 +315,26 @@ export default function DashboardPage() {
       }
     }
 
-    fetchData();
-  }, [user, userProfile, role]);
+    // Live subscription: any change to the user's task completions (e.g. a
+    // task completed on mobile) re-runs the metric computation so the cards
+    // and activity grid stay in sync without a manual refresh.
+    const completionsRef = collection(db, "users", userId, "taskCompletions");
+    const unsubscribe = onSnapshot(
+      completionsRef,
+      () => {
+        void recomputeMetrics();
+      },
+      (error) => {
+        console.error("Error subscribing to task completions:", error);
+        setLoading(false);
+      }
+    );
+
+    return unsubscribe;
+  }, [user?.uid, userProfile?.businessId, role]);
 
   const currentRole = role || "user";
-  const isBusiness = currentRole === "business";
+  const isBusiness = isAdminRole(currentRole);
   const isEmployee = currentRole === "employee";
   const greeting = userProfile?.displayName
     ? `Welcome back, ${userProfile.displayName}`
@@ -567,7 +397,7 @@ export default function DashboardPage() {
       </div>
 
       {isBusiness ? (
-        <WorkplaceOverviewCards />
+        <BusinessDashboard />
       ) : (
         <PersonalDashboard
           metrics={metrics}

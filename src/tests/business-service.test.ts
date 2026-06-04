@@ -58,7 +58,7 @@ describe('Business Service', () => {
         'mock-doc-users-user123',
         expect.objectContaining({
           businessId: 'generated-biz-id',
-          role: 'business',
+          role: 'admin',
         })
       );
     });

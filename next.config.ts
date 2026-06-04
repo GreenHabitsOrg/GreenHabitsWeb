@@ -42,6 +42,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  images: {
+    minimumCacheTTL: process.env.NODE_ENV === "development" ? 0 : 31536000,
+  },
   async headers() {
     return [
       {

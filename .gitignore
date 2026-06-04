@@ -20,6 +20,8 @@
 
 # production
 /build
+/logs
+logs/
 
 # misc
 .DS_Store
@@ -43,15 +45,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local
-.agent/
-.agents/
-.claude/
-.gemini/
-.vscode/
-
 # Firebase & Testing Logs
 .firebase/
 firebase-debug.log*
 ui-debug.log*
 test-results.log
+
+greenhabits-627a4-firebase-adminsdk-fbsvc-55179ea7fe.json
