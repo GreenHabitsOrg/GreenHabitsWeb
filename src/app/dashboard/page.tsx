@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/context/auth-context";
@@ -9,6 +9,7 @@ import { dashboardService } from "@/lib/services/dashboard-service";
 import { userService } from "@/lib/services/user-client-service";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgressRing } from "@/components/dashboard/progress-ring";
+import { ActivityCalendar } from "@/components/dashboard/activity-calendar";
 import { BusinessDashboard } from "@/components/dashboard/business-dashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,137 +26,6 @@ import {
   Info,
 } from "lucide-react";
 
-function TaskContributionGrid({
-  totalTasks,
-  activityHistory,
-}: { 
-  totalTasks: number;
-  activityHistory?: Array<{ date: string; [key: string]: unknown }>;
-}) {
-  const contribution = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const daysToShow = 140;
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - daysToShow + 1);
-
-    const dayItems = Array.from({ length: daysToShow }, (_, index) => {
-      const date = new Date(startDate);
-      date.setDate(startDate.getDate() + index);
-      return {
-        date,
-        dateLabel: date.toISOString().slice(0, 10),
-        count: 0,
-      };
-    });
-
-    if (activityHistory && activityHistory.length > 0) {
-      const dateMap = new Map<string, number>();
-      activityHistory.forEach((comp) => {
-        const d = comp.date.split("T")[0];
-        dateMap.set(d, (dateMap.get(d) || 0) + 1);
-      });
-      dayItems.forEach((day) => {
-        day.count = dateMap.get(day.dateLabel) || 0;
-      });
-    }
-
-    const maxCount = Math.max(...dayItems.map((day) => day.count), 0);
-
-    const cellsBeforeStart = startDate.getDay();
-    const paddedDays: Array<(typeof dayItems)[number] | null> = [
-      ...Array.from({ length: cellsBeforeStart }, () => null),
-      ...dayItems,
-    ];
-
-    const trailingCells = (7 - (paddedDays.length % 7)) % 7;
-    if (trailingCells > 0) {
-      paddedDays.push(...Array.from({ length: trailingCells }, () => null));
-    }
-
-    const weekColumns = [] as Array<{
-      days: Array<(typeof dayItems)[number] | null>;
-      showMonthDivider: boolean;
-    }>;
-
-    let previousMonthKey = "";
-    for (let index = 0; index < paddedDays.length; index += 7) {
-      const week = paddedDays.slice(index, index + 7);
-      const firstDayInWeek = week.find((day) => day !== null);
-      const monthKey = firstDayInWeek
-        ? `${firstDayInWeek.date.getFullYear()}-${firstDayInWeek.date.getMonth()}`
-        : previousMonthKey;
-
-      const showMonthDivider = Boolean(previousMonthKey && monthKey && previousMonthKey !== monthKey);
-
-      weekColumns.push({
-        days: week,
-        showMonthDivider,
-      });
-
-      previousMonthKey = monthKey;
-    }
-
-    return {
-      maxCount,
-      weekColumns,
-    };
-  }, [activityHistory]);
-
-  const levelClass = (count: number) => {
-    if (count === 0) return "bg-muted/40";
-    if (contribution.maxCount <= 1) return "bg-chart-5";
-
-    const ratio = count / contribution.maxCount;
-    if (ratio <= 0.25) return "bg-chart-5/25";
-    if (ratio <= 0.5) return "bg-chart-5/45";
-    if (ratio <= 0.75) return "bg-chart-5/70";
-    return "bg-chart-5";
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto overflow-y-hidden pb-1">
-        <div className="flex w-full min-w-[560px] gap-1">
-          {contribution.weekColumns.map((week, weekIndex) => (
-            <div
-              key={`week-${weekIndex}`}
-              className={`flex flex-col gap-1 ${
-                week.showMonthDivider ? "ml-2 border-l border-border/70 pl-2" : ""
-              } min-w-[12px] flex-1`}
-            >
-              {week.days.map((day, dayIndex) =>
-                day ? (
-                  <div
-                    key={day.dateLabel}
-                    title={`${day.date.toLocaleDateString("en-US", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}: ${day.count} completed task${day.count === 1 ? "" : "s"}`}
-                    className={`aspect-square w-full rounded-[3px] ${levelClass(day.count)}`}
-                  />
-                ) : (
-                  <div
-                    key={`empty-${weekIndex}-${dayIndex}`}
-                    className="aspect-square w-full rounded-[3px] bg-transparent"
-                  />
-                )
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Last 20 weeks</span>
-        <span>{totalTasks} tasks completed all-time</span>
-      </div>
-    </div>
-  );
-}
 
 function PersonalDashboard({
   metrics,
@@ -235,8 +105,8 @@ function PersonalDashboard({
             <CardTitle className="text-lg">Task Activity</CardTitle>
           </CardHeader>
           <CardContent>
-            <TaskContributionGrid 
-              totalTasks={userProfile?.stats?.completedHabits || 0} 
+            <ActivityCalendar
+              totalTasks={userProfile?.stats?.completedHabits || 0}
               activityHistory={activityHistory}
             />
           </CardContent>
@@ -300,7 +170,7 @@ export default function DashboardPage() {
 
         const today = new Date();
         const startDate = new Date();
-        startDate.setDate(today.getDate() - 140);
+        startDate.setDate(today.getDate() - 365);
 
         const historyStats = await userService.getUserDashboardStats(
           userId,
