@@ -15,7 +15,7 @@ import {
 
 export default function DownloadPage() {
     const downloadLink =
-        "https://drive.google.com/drive/folders/1j-4Um1iVZtmzlxfaTOYCHZsAg2TXAAEf?usp=sharing";
+        "https://drive.google.com/file/d/1ePlqk96quLI1cATApJpIMBOZI9ADuzeU/view";
 
     return (
         <div className="page-shell">
