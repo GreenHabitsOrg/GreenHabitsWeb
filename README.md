@@ -1,3 +1,5 @@
+# Development of the product has been stopped.
+
 # GreenHabits Web
 
 The primary marketing, landing, and dashboard platform for **GreenHabits** — an application that gamifies sustainable living by rewarding individuals and businesses for building eco-friendly habits.
@@ -90,3 +92,5 @@ Deploy securely to any platform backing Node.js, such as Vercel. Because the env
 - **Strict Headers**: Configured in `next.config.ts`, encapsulating HSTS, advanced CSP, and Permission sets.
 - **Token Checks**: Advanced Firebase-custom API route validation to securely authenticate fetch requests.
 - **Firestore Constraints**: Extremely locked-down `firestore.rules` preventing unauthorized clients from reading configuration logic or modifying audit logs.
+
+All software provided by this organization is distributed under the **GNU General Public License v3.0 (GPLv3)**, unless stated otherwise. Please check each repository's LICENSE file for full terms and details.
